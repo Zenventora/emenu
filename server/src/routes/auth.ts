@@ -185,7 +185,8 @@ router.get('/public-config', (_req: Request, res: Response): void => {
     return
   }
   res.setHeader('Cache-Control', 'public, max-age=300')
-  res.json({ url, key })
+  // Google OAuth client IDs are public identifiers; never expose a client secret here.
+  res.json({ url, key, googleClientId: process.env.GOOGLE_CLIENT_ID || null })
 })
 
 // ─── POST /api/auth/signup ────────────────────────────────────────────────────
