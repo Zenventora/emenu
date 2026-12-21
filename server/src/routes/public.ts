@@ -71,6 +71,19 @@ router.get('/menu/:slug', async (req: Request, res: Response): Promise<void> => 
       return
     }
 
+    const snapshot: any = menu.publishedSnapshot
+    if (snapshot && snapshot.business && snapshot.menu) {
+      const snapMenu = snapshot.menu
+      const filteredCategories = (snapMenu.categories || []).map((cat: any) => ({
+        ...cat,
+        products: (cat.products || [])
+          .filter((product: any) => product.disabledDate !== todayStr)
+          .filter((product: any) => !product.availableDays?.length || product.availableDays.includes(todayAbbr)),
+      })).filter((cat: any) => cat.products.length > 0)
+      res.json({ business: snapshot.business, menu: { ...snapMenu, categories: filteredCategories } })
+      return
+    }
+
     if (menu.menuMode === 'UPLOAD') {
       res.json({
         business: {
