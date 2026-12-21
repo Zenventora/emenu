@@ -3049,9 +3049,19 @@ function buildFullPageMenu(d,t){
 // ─────────────────────────────────────────
 async function doLogout(){
   if(!confirm('Log out of E-Menu?')) return;
-  try{await api('POST','/auth/logout');}catch(e){}
-  resetState();
-  window.location.assign('https://accounts.zenventora.in/login?view=signin&product=emenu&returnTo='+encodeURIComponent(EMENU_ORIGIN));
+  var destination = new URL('/login', COMMON_ACCOUNTS_URL);
+  destination.searchParams.set('view', 'signin');
+  destination.searchParams.set('product', 'emenu');
+  destination.searchParams.set('signout', '1');
+  destination.searchParams.set('postLogoutTo', EMENU_ORIGIN);
+  try {
+    await api('POST', '/auth/logout');
+  } catch (e) {
+    console.error('EMenu local sign-out cleanup failed:', e);
+  } finally {
+    resetState();
+    window.location.replace(destination.toString());
+  }
 }
 
 // ─────────────────────────────────────────
