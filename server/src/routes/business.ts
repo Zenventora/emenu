@@ -96,7 +96,7 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
     const {
       name, tagline, description, phone, whatsapp,
       email, website, instagram, facebook,
-      location, address, openingHours, logoBase64,
+      location, address, openingHours, logoBase64, googleReviewUrl,
     } = req.body
 
     // If name changed, regenerate slug
@@ -128,6 +128,7 @@ router.put('/:id', async (req: AuthRequest, res: Response): Promise<void> => {
         ...(location !== undefined && { location }),
         ...(address !== undefined && { address }),
         ...(openingHours !== undefined && { openingHours }),
+        ...(googleReviewUrl !== undefined && { googleReviewUrl: googleReviewUrl ? String(googleReviewUrl).trim() : null }),
         ...(logoBase64 !== undefined && { logoUrl: logoBase64 || null }),
       },
     })
