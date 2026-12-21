@@ -1,0 +1,5 @@
+ALTER TABLE "businesses" ADD COLUMN IF NOT EXISTS "googleReviewUrl" TEXT;
+ALTER TABLE "menus" ADD COLUMN IF NOT EXISTS "promotionType" TEXT;
+ALTER TABLE "menus" ADD COLUMN IF NOT EXISTS "promotionTitle" TEXT;
+ALTER TABLE "menus" ADD COLUMN IF NOT EXISTS "promotionDetails" TEXT;
+ALTER TABLE "menus" ADD COLUMN IF NOT EXISTS "promotionEnabled" BOOLEAN NOT NULL DEFAULT false;
