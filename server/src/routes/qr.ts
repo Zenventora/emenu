@@ -2,6 +2,7 @@ import { Router, Response } from 'express'
 import QRCode from 'qrcode'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import prisma from '../lib/prisma'
+import { publishMenuForUser } from '../services/publish'
 
 const router = Router()
 router.use(requireAuth)
@@ -55,13 +56,11 @@ router.post('/:menuId/generate', async (req: AuthRequest, res: Response): Promis
       })
     }
 
-    // Auto-publish menu when QR is generated
-    await prisma.menu.update({
-      where: { id: menu.id },
-      data: { isPublished: true, publishedAt: menu.publishedAt || new Date() },
-    })
-
-    res.json({ qrCode, publicUrl })
+    const published = await publishMenuForUser(menu.id, req.userId!)
+    res.json({ qrCode, publicUrl, billing: {
+      month: published.usage.month, freeUsed: published.usage.freePublishes,
+      freeLimit: 5, paid: published.usage.paid,
+    } })
   } catch (err) {
     console.error('QR generate error:', err)
     res.status(500).json({ message: 'Failed to generate QR code' })
