@@ -2854,13 +2854,18 @@ function renderPubMenu(){
         wa:raw.business.whatsapp||'',
         social:{ig:raw.business.instagram||'',fb:raw.business.facebook||'',yt:raw.business.youtube||'',tw:raw.business.twitter||''}
       },
-      menu:{cats:(raw.menu.categories||[]).map(function(cat){
-        return {name:cat.name,items:(cat.products||[]).map(function(p){
-          return {name:p.name,price:parseFloat(p.price),desc:p.description||'',
-            veg:p.isVeg===true?'veg':p.isVeg===false?'nonveg':'',
-            tag:p.isBestseller?'bestseller':p.isSpecial?'special':'',avail:true};
-        })};
-      })},
+      menu:{
+        mode:String(raw.menu.menuMode||'EDITOR').toUpperCase(),
+        uploadedImages:(raw.menu.uploadedMenuImages||[]).filter(function(src){return typeof src==='string'&&src.length>0;}),
+        uploadedImage:raw.menu.uploadedMenuImage||'',
+        cats:(raw.menu.categories||[]).map(function(cat){
+          return {name:cat.name,items:(cat.products||[]).map(function(p){
+            return {name:p.name,price:parseFloat(p.price),desc:p.description||'',
+              veg:p.isVeg===true?'veg':p.isVeg===false?'nonveg':'',
+              tag:p.isBestseller?'bestseller':p.isSpecial?'special':'',avail:true};
+          })};
+        })
+      },
       tmpl:tmplIdx
     };
   } else {
@@ -2970,6 +2975,20 @@ function buildFullPageMenu(d,t){
   }
 
   h+='<main style="max-width:'+maxWidth+'px;margin:0 auto;padding:20px 18px 48px">';
+  // UPLOAD mode contains full menu-page images rather than editor categories.
+  // Render those published images instead of showing the empty editor-menu state.
+  var uploadImages=d.menu&&d.menu.mode==='UPLOAD'
+    ? ((d.menu.uploadedImages&&d.menu.uploadedImages.length)?d.menu.uploadedImages:(d.menu.uploadedImage?[d.menu.uploadedImage]:[]))
+    : [];
+  if(uploadImages.length){
+    h+='<div style="display:grid;gap:16px;max-width:820px;margin:0 auto">';
+    uploadImages.forEach(function(src,index){
+      h+='<figure style="margin:0;background:'+cardBg+';border:1px solid '+cardBorder+';border-radius:14px;overflow:hidden">';
+      h+='<img src="'+esc(src)+'" alt="'+esc((biz.name||'Menu')+' menu page '+(index+1))+'" loading="'+(index===0?'eager':'lazy')+'" style="display:block;width:100%;height:auto;object-fit:contain">';
+      h+='</figure>';
+    });
+    h+='</div>';
+  } else {
   var any=false;
   visCats.forEach(function(cat,ci){
     var avItems=(cat.items||[]).filter(function(i){return i.avail!==false;});
@@ -3007,6 +3026,7 @@ function buildFullPageMenu(d,t){
   });
 
   if(!any) h+='<div style="text-align:center;padding:90px 20px;color:'+muted+'"><div style="font-size:3.5rem">'+(t.emoji||'🍽️')+'</div><p style="margin-top:14px;font-size:.95rem">Menu coming soon...</p></div>';
+  }
   h+='</main>';
 
   h+='<footer style="text-align:center;padding:26px 20px;border-top:1px solid '+cardBorder+';background:'+(isDark?'rgba(0,0,0,.12)':'rgba(255,255,255,.72)')+'">';
