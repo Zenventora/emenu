@@ -63,7 +63,8 @@ router.post('/:menuId/generate', async (req: AuthRequest, res: Response): Promis
     } })
   } catch (err) {
     console.error('QR generate error:', err)
-    res.status(500).json({ message: 'Failed to generate QR code' })
+    const status = (err as any)?.statusCode || 500
+    res.status(status).json({ message: err instanceof Error ? err.message : 'Failed to generate QR code', code: (err as any)?.code })
   }
 })
 
