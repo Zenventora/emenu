@@ -108,7 +108,7 @@ model Menu {
   promotionTitle String?
   promotionDetails String?
   promotionEnabled Boolean @default(false)
-  isPublished  Boolean    @default(false)
+  publishedSnapshot Json?\n  isPublished  Boolean    @default(false)
   publishedAt  DateTime?
   customColors Json?
   customFonts  Json?
