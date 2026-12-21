@@ -2,6 +2,7 @@ import { Router, Response } from 'express'
 import { requireAuth, AuthRequest } from '../middleware/auth'
 import prisma from '../lib/prisma'
 import sharp from 'sharp'
+import { publishMenuForUser } from '../services/publish'
 
 const router = Router()
 router.use(requireAuth)
@@ -266,11 +267,8 @@ router.post('/:menuId/publish', async (req: AuthRequest, res: Response): Promise
     const menu = await getMenuForUser(req.params.menuId, req.userId!)
     if (!menu) { res.status(404).json({ message: 'Menu not found' }); return }
 
-    const updated = await prisma.menu.update({
-      where: { id: menu.id },
-      data: { isPublished: true, publishedAt: new Date() },
-    })
-    res.json({ menu: updated })
+    const published = await publishMenuForUser(menu.id, req.userId!)
+    res.json({ menu: published.menu, billing: published.usage })
   } catch (err) {
     res.status(500).json({ message: 'Server error' })
   }
