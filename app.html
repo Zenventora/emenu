@@ -468,8 +468,8 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
     <div style="text-align:center;padding:32px">
       <div class="sb-logo-icon" style="margin:0 auto 14px">🍽️</div>
       <h2 style="color:var(--blue);margin:0 0 8px">E-Menu</h2>
-      <p id="boot-message" style="margin:0;color:#64748b">Could not load your E-Menu workspace. Please retry.</p>
-      <button id="boot-retry" class="btn btn-primary" style="display: inline-flex; margin: 20px auto 0px;">Retry</button>
+      <p id="boot-message" style="margin:0;color:#64748b">Sign in to your ZenVentora account to access E-Menu.</p>
+      <button id="boot-retry" class="btn btn-primary" onclick="openCommonAccount('signin')" style="display: inline-flex; margin: 20px auto 0px;">Sign In</button>
     </div>
   </div>
 </div>
@@ -1473,7 +1473,15 @@ async function init(){
     await bootstrapAuthenticatedProduct();
   } catch(e) {
     if(e&&e.status===401){
-      openCommonAccount('signin');
+      var bootMessage=document.getElementById('boot-message');
+      var bootButton=document.getElementById('boot-retry');
+      if(bootMessage) bootMessage.textContent='Sign in to your ZenVentora account to access E-Menu.';
+      if(bootButton){
+        bootButton.textContent='Sign In';
+        bootButton.onclick=function(){openCommonAccount('signin');};
+        bootButton.style.display='inline-flex';
+      }
+      show('s-boot');
       return;
     }
     console.error('E-Menu bootstrap failed:',e);
