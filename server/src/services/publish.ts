@@ -45,7 +45,7 @@ export async function publishMenuForUser(menuId: string, userId: string) {
         categories: menu.categories.map(cat => ({
           id: cat.id, name: cat.name,
           products: cat.products.filter(p => p.isAvailable).map(p => ({
-            id: p.id, name: p.name, description: p.description, price: p.price,
+            id: p.id, name: p.name, description: p.description, price: Number(p.price),
             imageUrl: p.imageUrl, isVeg: p.isVeg, isBestseller: p.isBestseller,
             isSpecial: p.isSpecial, highlightLabel: p.highlightLabel, tags: p.tags,
             availableDays: p.availableDays, disabledDate: p.disabledDate,
