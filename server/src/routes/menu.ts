@@ -92,6 +92,40 @@ router.patch('/:menuId/todays-special', async (req: AuthRequest, res: Response):
   }
 })
 
+// ─── PATCH /api/menu/:menuId/promotion ───────────────────────────────────────
+router.patch('/:menuId/promotion', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const menu = await getMenuForUser(req.params.menuId, req.userId!)
+    if (!menu) { res.status(404).json({ message: 'Menu not found' }); return }
+    const { type, title, details, enabled } = req.body
+    if (type !== undefined && !['special', 'combo'].includes(type)) {
+      res.status(400).json({ message: 'Promotion type must be special or combo' }); return
+    }
+    if (title !== undefined && (typeof title !== 'string' || title.trim().length > 90)) {
+      res.status(400).json({ message: 'Heading must be 90 characters or fewer' }); return
+    }
+    if (details !== undefined && (typeof details !== 'string' || details.trim().length > 260)) {
+      res.status(400).json({ message: 'Details must be 260 characters or fewer' }); return
+    }
+    if (enabled !== undefined && typeof enabled !== 'boolean') {
+      res.status(400).json({ message: 'enabled must be a boolean' }); return
+    }
+    const updated = await prisma.menu.update({
+      where: { id: menu.id },
+      data: {
+        ...(type !== undefined && { promotionType: type }),
+        ...(title !== undefined && { promotionTitle: title.trim() || null }),
+        ...(details !== undefined && { promotionDetails: details.trim() || null }),
+        ...(enabled !== undefined && { promotionEnabled: enabled }),
+      },
+    })
+    res.json({ menu: updated })
+  } catch (err) {
+    console.error('PATCH /menu/:menuId/promotion:', err)
+    res.status(500).json({ message: 'Failed to save promotion settings' })
+  }
+})
+
 // ─── PATCH /api/menu/:menuId/mode ────────────────────────────────────────────
 // Select how this menu is maintained: EDITOR or UPLOAD.
 // Existing menus remain EDITOR by default, so this is backward-compatible.
