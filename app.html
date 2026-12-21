@@ -3053,7 +3053,7 @@ async function doLogout(){
   destination.searchParams.set('view', 'signin');
   destination.searchParams.set('product', 'emenu');
   destination.searchParams.set('signout', '1');
-  destination.searchParams.set('postLogoutTo', EMENU_ORIGIN);
+  destination.searchParams.set('postLogoutTo', 'https://zenventora.in');
   try {
     await api('POST', '/auth/logout');
   } catch (e) {
