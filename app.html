@@ -2166,7 +2166,9 @@ async function loadAdsSettings(){
 }
 async function savePromotion(){
   if(!S.menuId){toast('Create a menu before setting promotions','error');return;}
-  var payload={type:document.getElementById('ads-type').value,title:document.getElementById('ads-title').value.trim(),details:document.getElementById('ads-details').value.trim(),enabled:document.getElementById('ads-enabled').checked};
+  var offerTitle=document.getElementById('ads-title').value.trim();
+  if(document.getElementById('ads-enabled').checked&&!offerTitle){toast('Enter an offer title before enabling the customer popup','error');document.getElementById('ads-title').focus();return;}
+  var payload={type:document.getElementById('ads-type').value,title:offerTitle,details:document.getElementById('ads-details').value.trim(),enabled:document.getElementById('ads-enabled').checked};
   try{
     await api('PATCH','/menu/'+S.menuId+'/promotion',payload);
     document.getElementById('ads-save-state').textContent='Saved just now';
@@ -2909,7 +2911,8 @@ function injectCustomerPromotion(raw){
   card.appendChild(close);card.appendChild(kicker);card.appendChild(title);card.appendChild(detail);card.appendChild(action);layer.appendChild(card);root.appendChild(layer);
   var fab=document.createElement('button');fab.id='customer-promo-fab';fab.type='button';fab.textContent='★ Offer';fab.style.cssText='display:none;position:fixed;right:16px;bottom:20px;z-index:99999;border:0;border-radius:999px;background:#0e9488;color:#fff;padding:13px 18px;font-weight:900;box-shadow:0 5px 20px rgba(0,0,0,.2);cursor:pointer';
   fab.onclick=function(){fab.style.display='none';root.appendChild(layer);};root.appendChild(fab);
-  window.setTimeout(function(){if(layer.isConnected)dismiss();},10000);
+  // Keep the offer visible until the customer closes it; the floating Offer button
+  // remains available for reopening it after dismissal.
 }
 function renderPubMenu(){
   var isQR=!!(new URLSearchParams(window.location.search).get('m'))||(window.location.pathname.split('/')[1]==='menu');
