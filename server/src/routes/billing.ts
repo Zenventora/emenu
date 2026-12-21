@@ -28,6 +28,9 @@ router.post('/order', async (req: AuthRequest, res: Response): Promise<void> => 
     const month = currentBillingMonth()
     const usage = await prisma.monthlyUsage.findUnique({ where: { userId_month: { userId: req.userId!, month } } })
     if (usage?.paid) { res.json({ alreadyPaid: true, month }); return }
+    if ((usage?.freePublishes || 0) < 5) {
+      res.status(409).json({ message: 'Use your 5 free QR updates before purchasing the monthly unlock.' }); return
+    }
     const response = await fetch('https://api.razorpay.com/v1/orders', {
       method: 'POST', headers: { Authorization: razorpayAuth(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ amount: PRICE_PAISE, currency: 'INR',
@@ -61,6 +64,9 @@ router.post('/verify', async (req: AuthRequest, res: Response): Promise<void> =>
     const result = await prisma.$transaction(async tx => {
       const current = await tx.billingPayment.findUnique({ where: { razorpayOrderId: orderId } })
       if (!current || current.userId !== req.userId) throw new Error('Payment order not found')
+      if (current.status === 'PAID' && current.razorpayPaymentId !== paymentId) {
+        throw new Error('This order has already been completed with another payment.')
+      }
       if (current.status !== 'PAID') {
         await tx.billingPayment.update({ where: { id: current.id }, data: { razorpayPaymentId: paymentId, status: 'PAID' } })
         await tx.monthlyUsage.upsert({
