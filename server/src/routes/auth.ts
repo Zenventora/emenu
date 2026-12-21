@@ -381,15 +381,32 @@ router.post('/refresh', async (req: Request, res: Response): Promise<void> => {
 
 // ─── POST /api/auth/logout ────────────────────────────────────────────────────
 router.post('/logout', async (req: Request, res: Response): Promise<void> => {
+  const commonAccessToken = String(req.cookies?.emenu_common_access_token || '')
+  const legacyRefresh = req.cookies?.refresh_token
+
   try {
-    const legacyRefresh = req.cookies?.refresh_token
-    if (legacyRefresh) await prisma.session.deleteMany({ where: { refreshToken: legacyRefresh } })
+    // Revoke the canonical ZenVentora session before clearing the product cookies.
+    // The Accounts redirect also carries signout=1 as a second, browser-side
+    // safeguard for sessions held in the Accounts origin's Supabase storage.
+    if (commonAccessToken) await revokeCommonSession(commonAccessToken)
+    if (legacyRefresh) {
+      await prisma.session.deleteMany({ where: { refreshToken: legacyRefresh } })
+    }
     clearCommonAuthCookies(res)
     res.clearCookie('access_token', { path: '/' })
     res.clearCookie('refresh_token', { path: '/' })
-    res.json({ message: 'Local EMenu session cleared.' })
-  } catch {
-    res.status(500).json({ message: 'Logout failed' })
+    res.setHeader('Cache-Control', 'no-store')
+    res.json({ message: 'Signed out of EMenu and ZenVentora.' })
+  } catch (err) {
+    // Do not leave product cookies behind when remote revocation fails. The
+    // forced Accounts sign-out redirect will make a second global sign-out
+    // attempt from the canonical Accounts origin.
+    clearCommonAuthCookies(res)
+    res.clearCookie('access_token', { path: '/' })
+    res.clearCookie('refresh_token', { path: '/' })
+    console.error('EMenu logout cleanup failed:', err)
+    res.setHeader('Cache-Control', 'no-store')
+    res.status(503).json({ message: 'Local session cleared. Completing ZenVentora sign-out…' })
   }
 })
 
