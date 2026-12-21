@@ -2885,7 +2885,16 @@ function renderPubMenu(){
   } else {
     document.getElementById('s-menu-preview').style.display='';
     document.getElementById('s-menu-fullpage').style.display='none';
-    document.getElementById('pub-menu-frame').innerHTML=buildMenuHTML(d.biz||{},d.menu.cats||[],t);
+    // Dashboard customer preview must use the same uploaded-page renderer as
+    // the public QR page; the legacy editor renderer only understands products.
+    if(String(d.menu&& (d.menu.mode||d.menu.menuMode)||'').toUpperCase()==='UPLOAD'){
+      if(!d.menu.mode) d.menu.mode='UPLOAD';
+      if(!d.menu.uploadedImages) d.menu.uploadedImages=d.menu.uploadedMenuImages||[];
+      if(!d.menu.uploadedImage) d.menu.uploadedImage=d.menu.uploadedMenuImage||'';
+      document.getElementById('pub-menu-frame').innerHTML=buildFullPageMenu(d,t);
+    } else {
+      document.getElementById('pub-menu-frame').innerHTML=buildMenuHTML(d.biz||{},d.menu.cats||[],t);
+    }
   }
 }
 function buildFullPageMenu(d,t){
