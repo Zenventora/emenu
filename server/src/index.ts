@@ -12,6 +12,7 @@ import businessRouter from './routes/business'
 import menuRouter from './routes/menu'
 import qrRouter from './routes/qr'
 import publicRouter from './routes/public'
+import billingRouter from './routes/billing'
 
 const app = express()
 const PORT = process.env.PORT || 4000
@@ -89,6 +90,7 @@ app.use('/api/business', businessRouter)
 app.use('/api/menu',     menuRouter)
 app.use('/api/qr',       qrRouter)
 app.use('/api/public',   publicRouter)
+app.use('/api/billing',  billingRouter)
 
 // Health check — used by Render / UptimeRobot
 app.get('/api/health', (_req, res) => {
