@@ -2881,6 +2881,36 @@ async function previewMenu(){
   }
   show('s-menu');
 }
+function injectCustomerPromotion(raw){
+  if(!raw||!raw.menu) return;
+  var menu=raw.menu,biz=raw.business||{};
+  var root=document.getElementById('pub-menu-full');
+  if(!root) return;
+  var old=document.getElementById('customer-promo-layer');if(old)old.remove();
+  var review=String(biz.googleReviewUrl||'').trim();
+  if(review&&/^https:\/\//i.test(review)){
+    var reviewBar=document.createElement('div');
+    reviewBar.style.cssText='max-width:960px;margin:18px auto 30px;padding:0 16px;text-align:center';
+    var reviewLink=document.createElement('a');reviewLink.href=review;reviewLink.target='_blank';reviewLink.rel='noopener noreferrer';reviewLink.textContent='★ Leave us a Google Review';
+    reviewLink.style.cssText='display:inline-flex;padding:12px 20px;border-radius:999px;background:#fff;border:1px solid #dbe3ec;color:#0f3b68;font:700 14px Inter,sans-serif;text-decoration:none;box-shadow:0 3px 14px rgba(15,59,104,.08)';
+    reviewBar.appendChild(reviewLink);root.appendChild(reviewBar);
+  }
+  if(!menu.promotionEnabled||!menu.promotionTitle) return;
+  var layer=document.createElement('div');layer.id='customer-promo-layer';
+  layer.style.cssText='position:fixed;inset:0;z-index:100000;background:rgba(15,23,42,.58);display:flex;align-items:center;justify-content:center;padding:20px;font-family:Inter,sans-serif';
+  var card=document.createElement('div');card.style.cssText='position:relative;width:min(420px,100%);background:#fff;border-radius:22px;padding:28px 24px 24px;text-align:center;box-shadow:0 24px 70px rgba(0,0,0,.25)';
+  var close=document.createElement('button');close.type='button';close.textContent='×';close.setAttribute('aria-label','Close offer');close.style.cssText='position:absolute;right:12px;top:8px;border:0;background:transparent;font-size:28px;color:#64748b;cursor:pointer';
+  var kicker=document.createElement('div');kicker.textContent=menu.promotionType==='combo'?'TODAY COMBO OFFER':'TODAY SPECIAL';kicker.style.cssText='font-size:11px;font-weight:900;letter-spacing:.14em;color:#0e9488';
+  var title=document.createElement('h2');title.textContent=menu.promotionTitle;title.style.cssText='font-size:24px;line-height:1.2;font-weight:900;color:#0f3b68;margin:12px 0';
+  var detail=document.createElement('p');detail.textContent=menu.promotionDetails||'';detail.style.cssText='font-size:15px;line-height:1.6;color:#475569;white-space:pre-wrap;margin:0';
+  var action=document.createElement('button');action.type='button';action.textContent='View Menu';action.style.cssText='margin-top:20px;border:0;border-radius:999px;background:#0e9488;color:#fff;padding:12px 24px;font-weight:800;cursor:pointer';
+  function dismiss(){layer.remove();var fab=document.getElementById('customer-promo-fab');if(fab)fab.style.display='block';}
+  close.onclick=dismiss;action.onclick=dismiss;layer.addEventListener('click',function(e){if(e.target===layer)dismiss();});
+  card.appendChild(close);card.appendChild(kicker);card.appendChild(title);card.appendChild(detail);card.appendChild(action);layer.appendChild(card);root.appendChild(layer);
+  var fab=document.createElement('button');fab.id='customer-promo-fab';fab.type='button';fab.textContent='★ Offer';fab.style.cssText='display:none;position:fixed;right:16px;bottom:20px;z-index:99999;border:0;border-radius:999px;background:#0e9488;color:#fff;padding:13px 18px;font-weight:900;box-shadow:0 5px 20px rgba(0,0,0,.2);cursor:pointer';
+  fab.onclick=function(){fab.style.display='none';root.appendChild(layer);};root.appendChild(fab);
+  window.setTimeout(function(){if(layer.isConnected)dismiss();},10000);
+}
 function renderPubMenu(){
   var isQR=!!(new URLSearchParams(window.location.search).get('m'))||(window.location.pathname.split('/')[1]==='menu');
   var raw=S._qrMenuData; // from /api/public/menu/:slug
@@ -2950,6 +2980,7 @@ function renderPubMenu(){
     document.getElementById('s-menu-preview').style.display='none';
     document.getElementById('s-menu-fullpage').style.display='block';
     document.getElementById('pub-menu-full').innerHTML=buildFullPageMenu(d,t);
+    injectCustomerPromotion(raw);
   } else {
     document.getElementById('s-menu-preview').style.display='';
     document.getElementById('s-menu-fullpage').style.display='none';
