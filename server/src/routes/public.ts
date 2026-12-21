@@ -85,6 +85,7 @@ router.get('/menu/:slug', async (req: Request, res: Response): Promise<void> => 
           instagram: business.instagram,
           facebook: business.facebook,
           openingHours: business.openingHours,
+          googleReviewUrl: business.googleReviewUrl,
         },
         menu: {
           id: menu.id,
@@ -92,6 +93,10 @@ router.get('/menu/:slug', async (req: Request, res: Response): Promise<void> => 
           todaysSpecialEnabled: menu.todaysSpecialEnabled,
           todaysSpecialTitle: menu.todaysSpecialTitle,
           todaysSpecialProductIds: menu.todaysSpecialProductIds,
+          promotionType: menu.promotionType,
+          promotionTitle: menu.promotionTitle,
+          promotionDetails: menu.promotionDetails,
+          promotionEnabled: menu.promotionEnabled,
           menuMode: 'UPLOAD',
           uploadedMenuImage: menu.uploadedMenuImage,
           uploadedMenuImages: menu.uploadedMenuImages || (menu.uploadedMenuImage ? [menu.uploadedMenuImage] : []),
@@ -114,6 +119,7 @@ router.get('/menu/:slug', async (req: Request, res: Response): Promise<void> => 
         instagram: business.instagram,
         facebook: business.facebook,
         openingHours: business.openingHours,
+          googleReviewUrl: business.googleReviewUrl,
       },
       menu: {
         id: menu.id,
@@ -121,6 +127,10 @@ router.get('/menu/:slug', async (req: Request, res: Response): Promise<void> => 
         todaysSpecialEnabled: menu.todaysSpecialEnabled,
         todaysSpecialTitle: menu.todaysSpecialTitle,
         todaysSpecialProductIds: menu.todaysSpecialProductIds,
+          promotionType: menu.promotionType,
+          promotionTitle: menu.promotionTitle,
+          promotionDetails: menu.promotionDetails,
+          promotionEnabled: menu.promotionEnabled,
         menuMode: menu.menuMode,
         uploadedMenuImage: menu.uploadedMenuImage,
         categories: menu.categories.map(cat => ({
