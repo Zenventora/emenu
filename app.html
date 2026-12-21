@@ -828,7 +828,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
               <div class="qr-btns">
                 <a id="qr-dl" class="btn btn-primary" download="emenu-qr.png" onclick="if(!S.data||!S.data.qr){event.preventDefault();publishAndGenQR();}">⬇️ Download PNG</a>
                 <button class="btn btn-outline" onclick="copyMenuURL()">🔗 Copy Link</button>
-                <button class="btn btn-outline" onclick="publishAndGenQR()">⚡ Generate QR</button>
+                <button class="btn btn-outline" onclick="publishAndGenQR()">↻ Publish Update</button>
                 <button class="btn btn-outline" onclick="previewMenu()">👁️ Preview</button>
               </div>
             </div>
@@ -2840,10 +2840,10 @@ async function saveBiz(){
 }
 async function publishAndGenQR(){
   if(!S.menuId){toast('Please complete onboarding first','error');return;}
-  var btn=event&&event.target; if(btn){btn.disabled=true;btn.textContent='Generating…';}
+  var btn=event&&event.target; if(btn){btn.disabled=true;btn.textContent='Publishing…';}
   try {
     var r=await api('POST','/qr/'+S.menuId+'/generate');
-    toast('QR Code generated! 🎉');
+    toast('Menu published to customer QR ✓');
     document.getElementById('qr-img').src=r.qrCode.qrPng;
     document.getElementById('qr-dl').href=r.qrCode.qrPng;
     document.getElementById('qr-url-txt').textContent=r.publicUrl;
@@ -2854,7 +2854,7 @@ async function publishAndGenQR(){
     toast(e.message||'Failed to generate QR','error');
     if(String(e.message||'').toLowerCase().includes('5 free qr updates')) openBillingPrompt();
   }
-  finally{if(btn){btn.disabled=false;btn.textContent='⬇️ Download PNG';}}
+  finally{if(btn){btn.disabled=false;btn.textContent='↻ Publish Update';}}
 }
 
 // ─────────────────────────────────────────
