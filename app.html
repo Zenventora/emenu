@@ -2883,10 +2883,10 @@ async function previewMenu(){
   }
   show('s-menu');
 }
-function injectCustomerPromotion(raw){
+function injectCustomerPromotion(raw,rootId){
   if(!raw||!raw.menu) return;
   var menu=raw.menu,biz=raw.business||{};
-  var root=document.getElementById('pub-menu-full');
+  var root=document.getElementById(rootId||'pub-menu-full');
   if(!root) return;
   var old=document.getElementById('customer-promo-layer');if(old)old.remove();
   var review=String(biz.googleReviewUrl||'').trim();
@@ -2997,6 +2997,9 @@ function renderPubMenu(){
     } else {
       document.getElementById('pub-menu-frame').innerHTML=buildMenuHTML(d.biz||{},d.menu.cats||[],t);
     }
+    // Dashboard preview uses a different menu container from the public QR page.
+    // Render saved promotion and review content there as well when public data is available.
+    if(raw&&raw.menu) injectCustomerPromotion(raw,'pub-menu-frame');
   }
 }
 function buildFullPageMenu(d,t){
