@@ -270,7 +270,8 @@ router.post('/:menuId/publish', async (req: AuthRequest, res: Response): Promise
     const published = await publishMenuForUser(menu.id, req.userId!)
     res.json({ menu: published.menu, billing: published.usage })
   } catch (err) {
-    res.status(500).json({ message: 'Server error' })
+    const status = (err as any)?.statusCode || 500
+    res.status(status).json({ message: err instanceof Error ? err.message : 'Server error', code: (err as any)?.code })
   }
 })
 
