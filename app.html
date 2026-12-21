@@ -695,6 +695,10 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="17" width="3" height="3"></rect><rect x="18" y="14" width="3" height="3"></rect></svg>
           QR Code
         </button>
+        <button class="nav-item" onclick="tab('ads',this)" id="nav-ads">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a2 2 0 002 2h2l4 5V4l-4 5H5a2 2 0 00-2 2z"/><path d="M16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11"/></svg>
+          Ads & Promotions
+        </button>
         <button class="nav-item" onclick="tab('today',this)" id="nav-today">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
           Today's Menu
@@ -871,6 +875,29 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
             <div id="today-voice-status" style="display:none;font-size:.78rem;font-weight:600;color:var(--teal);text-align:center;margin-bottom:10px;padding:6px;background:#f0fdfc;border-radius:8px"></div>
             <!-- Item list -->
             <div id="today-list"></div>
+          </div>
+        </div>
+
+        <!-- ADS & PROMOTIONS TAB -->
+        <div id="t-ads" style="display:none">
+          <div class="card card-p" style="max-width:760px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px">
+              <div><h2 style="font-size:1.1rem;font-weight:800;color:var(--blue)">Customer Promotions</h2>
+              <p style="font-size:.8rem;color:#64748b;margin-top:4px">Show a timed offer popup on your live QR menu.</p></div>
+              <span id="ads-save-state" style="font-size:.75rem;color:#64748b">Saved to your account</span>
+            </div>
+            <div class="ig"><label>Promotion type</label><select id="ads-type" style="width:100%;padding:11px;border:1.5px solid #e2e8f0;border-radius:10px;font:inherit"><option value="special">Today Special</option><option value="combo">Today Combo Offer</option></select></div>
+            <div class="ig"><label>Offer title</label><input id="ads-title" maxlength="90" placeholder="e.g. Today's Chef Special"></div>
+            <div class="ig"><label>Offer details</label><textarea id="ads-details" maxlength="260" rows="3" placeholder="Describe the offer, price or combo items..." style="width:100%;padding:11px;border:1.5px solid #e2e8f0;border-radius:10px;font:inherit;resize:vertical"></textarea></div>
+            <label style="display:flex;align-items:center;gap:10px;margin:14px 0;font-weight:700;font-size:.86rem"><input type="checkbox" id="ads-enabled" style="width:18px;height:18px"> Enable promotion on customer QR menu</label>
+            <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="savePromotion()">Save Promotion</button><button class="btn btn-outline" onclick="previewPromotion()">Preview</button></div>
+            <div id="ads-preview" style="display:none;margin-top:18px;padding:18px;border:1px dashed #cbd5e1;border-radius:14px;background:#f8fafc"></div>
+          </div>
+          <div class="card card-p" style="max-width:760px;margin-top:16px">
+            <h3 style="font-size:.98rem;font-weight:800;color:var(--blue);margin-bottom:6px">Google Review</h3>
+            <p style="font-size:.8rem;color:#64748b;margin-bottom:12px">Add your Google review link. Customers can open it from the public menu.</p>
+            <div class="ig"><label>Google Review URL</label><input id="ads-review-url" type="url" placeholder="https://g.page/r/.../review"></div>
+            <button class="btn btn-primary btn-sm" onclick="saveGoogleReviewUrl()">Save Review Link</button>
           </div>
         </div>
 
@@ -2097,15 +2124,16 @@ function menuURL(){ return window.location.origin+'/menu/'+(S.data&&S.data.slug|
 function copyMenuURL(){ var u=menuURL(); if(navigator.clipboard){navigator.clipboard.writeText(u).then(()=>toast('Link copied!'));}else{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Link copied!');} }
 
 function tab(name, btn){
-  var tabs=['overview','editor','templates','qr','today','settings'];
+  var tabs=['overview','editor','templates','qr','today','ads','settings'];
   tabs.forEach(t=>{ var e=document.getElementById('t-'+t); if(e) e.style.display=t===name?'block':'none'; });
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   if(btn) btn.classList.add('active');
-  var titles={overview:'Overview',editor:'Menu Editor',templates:'Templates',qr:'QR Code',today:"Today's Menu",settings:'Settings'};
+  var titles={overview:'Overview',editor:'Menu Editor',templates:'Templates',qr:'QR Code',today:"Today's Menu",ads:'Ads & Promotions',settings:'Settings'};
   document.getElementById('dash-title').textContent=titles[name]||name;
   if(name==='editor') renderEdCats();
   if(name==='templates') renderTmplSplit('d');
   if(name==='today') initTodayTab();
+  if(name==='ads') loadAdsSettings();
   mobTab(name);
 }
 function mobTab(name){
@@ -2123,6 +2151,45 @@ function mobTab(name){
 var todayStr=(function(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');})();
 var todayDayAbbr=(function(){var days=['sun','mon','tue','wed','thu','fri','sat'];return days[new Date().getDay()];})()
 var DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+async function loadAdsSettings(){
+  if(!S.menuId) return;
+  try{
+    var r=await api('GET','/menu/me');
+    var m=r.menu||{};
+    document.getElementById('ads-type').value=m.promotionType||'special';
+    document.getElementById('ads-title').value=m.promotionTitle||'';
+    document.getElementById('ads-details').value=m.promotionDetails||'';
+    document.getElementById('ads-enabled').checked=!!m.promotionEnabled;
+    document.getElementById('ads-review-url').value=(S.biz&&S.biz.googleReviewUrl)||'';
+  }catch(e){toast(e.message||'Unable to load promotion settings','error');}
+}
+async function savePromotion(){
+  if(!S.menuId){toast('Create a menu before setting promotions','error');return;}
+  var payload={type:document.getElementById('ads-type').value,title:document.getElementById('ads-title').value.trim(),details:document.getElementById('ads-details').value.trim(),enabled:document.getElementById('ads-enabled').checked};
+  try{
+    await api('PATCH','/menu/'+S.menuId+'/promotion',payload);
+    document.getElementById('ads-save-state').textContent='Saved just now';
+    toast('Promotion saved to your menu ✓');
+  }catch(e){toast(e.message||'Unable to save promotion','error');}
+}
+function previewPromotion(){
+  var title=document.getElementById('ads-title').value.trim()||'Today Special';
+  var details=document.getElementById('ads-details').value.trim();
+  var box=document.getElementById('ads-preview');
+  box.style.display='block';
+  box.innerHTML='<div style="font-size:.7rem;font-weight:800;color:#0e9488;text-transform:uppercase;letter-spacing:.08em">Restaurant offer preview</div><h3 style="font-size:1.2rem;font-weight:900;margin:8px 0;color:#0f3b68"></h3><p style="font-size:.88rem;color:#475569"></p>';
+  box.querySelector('h3').textContent=title;box.querySelector('p').textContent=details;
+}
+async function saveGoogleReviewUrl(){
+  if(!S.biz){toast('Business profile not loaded','error');return;}
+  var url=document.getElementById('ads-review-url').value.trim();
+  if(url&&!/^https:\/\//i.test(url)){toast('Enter a valid https:// review link','error');return;}
+  try{
+    var r=await api('PUT','/business/'+S.biz.id,{googleReviewUrl:url});
+    S.biz=r.business;toast('Google Review link saved ✓');
+  }catch(e){toast(e.message||'Unable to save review link','error');}
+}
 
 function initTodayTab(){
   var lbl=document.getElementById('today-date-lbl');
@@ -2695,8 +2762,9 @@ async function saveBiz(){
   var whatsapp=document.getElementById('st-bwa').value.trim();
   var instagram=document.getElementById('st-big').value.trim();
   var facebook=document.getElementById('st-bfb').value.trim();
+  var googleReviewUrl=(document.getElementById('ads-review-url')||{}).value||S.biz.googleReviewUrl||'';
   try {
-    var r=await api('PUT','/business/'+S.biz.id,{name,location:loc,tagline:tag,phone,whatsapp,instagram,facebook});
+    var r=await api('PUT','/business/'+S.biz.id,{name,location:loc,tagline:tag,phone,whatsapp,instagram,facebook,googleReviewUrl});
     S.biz=r.business;
     S.data.biz.name=r.business.name; S.data.biz.loc=r.business.location||'';
     S.data.biz.tag=r.business.tagline||''; S.data.slug=r.business.slug;
