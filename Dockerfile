@@ -27,6 +27,8 @@ COPY --from=builder /app/dist         ./dist
 COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/prisma       ./prisma
 COPY --from=builder /app/app.html     ./app.html
+COPY preview.html                     ./preview.html
+COPY template-picker-preview.html    ./template-picker-preview.html
 COPY server/package*.json             ./
 
 # Give emenu user full ownership of /app (fixes Prisma engine write error)
