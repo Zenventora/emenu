@@ -1390,6 +1390,7 @@ function syncFromAPI(biz, menu) {
     tmpl: menu ? parseInt(menu.templateId||'0') : 0,
     menuMode: menu ? String(menu.menuMode||'EDITOR').toUpperCase() : 'EDITOR',
     uploadedMenuImage: menu ? (menu.uploadedMenuImage || '') : '',
+    uploadedMenuImages: menu ? (menu.uploadedMenuImages || (menu.uploadedMenuImage ? [menu.uploadedMenuImage] : [])) : [],
     pub:  menu ? menu.isPublished : false,
     slug: biz.slug || '',
     qr:   menu && menu.qrCode ? menu.qrCode : null
