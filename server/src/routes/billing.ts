@@ -7,7 +7,8 @@ import { currentBillingMonth } from '../services/publish'
 
 const router = Router()
 router.use(requireAuth)
-const PRICE_PAISE = 4900
+const configuredPricePaise = Number(process.env.RAZORPAY_MONTHLY_PRICE_PAISE || 4900)
+const PRICE_PAISE = Number.isSafeInteger(configuredPricePaise) && configuredPricePaise > 0 ? configuredPricePaise : 4900
 const configured = () => !!(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET)
 const razorpayAuth = () => 'Basic ' + Buffer.from(process.env.RAZORPAY_KEY_ID + ':' + process.env.RAZORPAY_KEY_SECRET).toString('base64')
 
