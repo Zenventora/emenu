@@ -927,6 +927,15 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
         <!-- SETTINGS TAB -->
         <div id="t-settings" style="display:none">
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px">
+            <div class="card card-p" style="grid-column:1/-1">
+              <h3 style="font-size:.95rem;font-weight:800;color:var(--blue);margin-bottom:8px">Menu Management Mode</h3>
+              <p style="font-size:.8rem;color:#64748b;margin-bottom:14px">Choose how you want to manage your customer menu. You can switch modes anytime. Switching modes will not delete your saved menu items or uploaded images.</p>
+              <div style="display:flex;gap:12px;flex-wrap:wrap">
+                <button type="button" class="btn btn-outline" id="menu-mode-editor-btn" onclick="setMenuManagementMode('EDITOR')">✏️ Menu Editor</button>
+                <button type="button" class="btn btn-outline" id="menu-mode-upload-btn" onclick="setMenuManagementMode('UPLOAD')">🖼️ Upload Menu</button>
+              </div>
+              <p id="menu-mode-current" style="font-size:.78rem;color:#64748b;margin-top:12px">Current mode: loading…</p>
+            </div>
             <div class="card card-p">
               <h3 style="font-size:.95rem;font-weight:800;color:var(--blue);margin-bottom:18px">Account Details</h3>
               <div class="ig"><label>Full Name</label><input type="text" id="st-name"></div>
@@ -1458,8 +1467,32 @@ function applyMenuModeNavigation(){
   var upload=String(S.data&&S.data.menuMode||'EDITOR').toUpperCase()==='UPLOAD';
   var set=function(id,show){var el=document.getElementById(id);if(el)el.style.display=show?'':'none';};
   set('nav-editor',!upload);set('nav-today',!upload);set('nav-upload',upload);
+  var eb=document.getElementById('menu-mode-editor-btn'),ub=document.getElementById('menu-mode-upload-btn'),label=document.getElementById('menu-mode-current');
+  if(eb){eb.classList.toggle('btn-primary',!upload);eb.classList.toggle('btn-outline',upload);eb.setAttribute('aria-pressed',String(!upload));}
+  if(ub){ub.classList.toggle('btn-primary',upload);ub.classList.toggle('btn-outline',!upload);ub.setAttribute('aria-pressed',String(upload));}
+  if(label)label.textContent='Current mode: '+(upload?'Upload Menu — image-based menu is active':'Menu Editor — category and item editor is active');
   if(upload&&document.getElementById('t-today')&&document.getElementById('t-today').style.display!=='none')tab('upload',document.getElementById('nav-upload'));
   if(!upload&&document.getElementById('t-upload')&&document.getElementById('t-upload').style.display!=='none')tab('editor',document.getElementById('nav-editor'));
+}
+async function setMenuManagementMode(mode){
+  mode=String(mode||'').toUpperCase();
+  if(mode!=='EDITOR'&&mode!=='UPLOAD')return;
+  if(!S.menuId){toast('Menu is not ready yet','error');return;}
+  if(mode==='UPLOAD'){
+    var saved=(S.data&&S.data.uploadedMenuImages)||((S.data&&S.data.uploadedMenuImage)?[S.data.uploadedMenuImage]:[]);
+    if(!saved.length){toast('Upload and save at least one menu image first','error');tab('upload',document.getElementById('nav-upload'));return;}
+  }
+  var buttons=['menu-mode-editor-btn','menu-mode-upload-btn'].map(function(id){return document.getElementById(id);});
+  buttons.forEach(function(b){if(b)b.disabled=true;});
+  try{
+    await api('PATCH','/menu/'+S.menuId+'/mode',{mode:mode});
+    if(!S.data)S.data={};
+    S.data.menuMode=mode;
+    applyMenuModeNavigation();
+    tab(mode==='UPLOAD'?'upload':'editor',document.getElementById(mode==='UPLOAD'?'nav-upload':'nav-editor'));
+    toast(mode==='UPLOAD'?'Upload Menu enabled ✓':'Menu Editor enabled ✓');
+  }catch(e){toast(e.message||'Could not change menu mode','error');}
+  finally{buttons.forEach(function(b){if(b)b.disabled=false;});}
 }
 function handleMenuImageUpload(input){
   var file=input&&input.files&&input.files[0];
