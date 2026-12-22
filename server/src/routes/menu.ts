@@ -209,6 +209,25 @@ router.post('/:menuId/upload-image', async (req: AuthRequest, res: Response): Pr
 })
 
 // ─── DELETE /api/menu/:menuId/upload-image ────────────────────────────────────
+router.patch('/:menuId/upload-image/order', async (req: AuthRequest, res: Response): Promise<void> => {
+  try {
+    const menu = await getMenuForUser(req.params.menuId, req.userId!)
+    if (!menu) { res.status(404).json({ message: 'Menu not found' }); return }
+    const current: string[] = Array.isArray(menu.uploadedMenuImages) && menu.uploadedMenuImages.length
+      ? menu.uploadedMenuImages : (menu.uploadedMenuImage ? [menu.uploadedMenuImage] : [])
+    const order = req.body.order
+    if (!Array.isArray(order) || order.length !== current.length || order.some((v: unknown) => !Number.isInteger(v)) || new Set(order).size !== current.length || order.some((v: number) => v < 0 || v >= current.length)) {
+      res.status(400).json({ message: 'Invalid menu page order' }); return
+    }
+    const reordered = order.map((index: number) => current[index])
+    const updated = await prisma.menu.update({ where: { id: menu.id }, data: { uploadedMenuImages: reordered, uploadedMenuImage: reordered[0] || null } })
+    res.json({ images: updated.uploadedMenuImages, menu: updated })
+  } catch (err) {
+    console.error('PATCH /menu/:menuId/upload-image/order:', err)
+    res.status(500).json({ message: 'Failed to update menu page order' })
+  }
+})
+
 router.delete('/:menuId/upload-image', async (req: AuthRequest, res: Response): Promise<void> => {
   try {
     const menu = await getMenuForUser(req.params.menuId, req.userId!)
