@@ -584,12 +584,12 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
           <div style="border:2px dashed #cbd5e1;border-radius:18px;padding:34px 20px;text-align:center;background:#f8fafc;cursor:pointer" onclick="document.getElementById('ob-menu-file').click()">
             <div id="ob-upload-placeholder">
               <div style="font-size:2.5rem;margin-bottom:8px">🖼️</div>
-              <div style="font-size:.95rem;font-weight:800;color:#374151">Upload your menu image</div>
-              <div style="font-size:.76rem;color:#9ca3af;margin-top:5px">PNG, JPG or WebP · up to 15MB</div>
+              <div style="font-size:.95rem;font-weight:800;color:#374151">Upload your menu pages</div>
+              <div style="font-size:.76rem;color:#9ca3af;margin-top:5px">Select multiple PNG, JPG or WebP pages · up to 15MB each · 20 pages max</div>
             </div>
-            <img id="ob-menu-preview" src="" alt="Menu preview" style="display:none;max-width:100%;max-height:520px;border-radius:12px;object-fit:contain">
+            <div id="ob-menu-preview-list" style="display:none;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin-top:12px"></div>
           </div>
-          <input type="file" id="ob-menu-file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleMenuImageUpload(this)">
+          <input type="file" id="ob-menu-file" accept="image/png,image/jpeg,image/webp" multiple style="display:none" onchange="handleMenuImageUpload(this)">
           <div id="ob-upload-status" style="font-size:.78rem;color:#64748b;text-align:center;margin-top:10px"></div>
         </div>
       </div>
@@ -1341,7 +1341,7 @@ var S = {
   menuId: null,   // Active menu ID
   data:   null,   // Legacy-compatible shape (built by syncFromAPI)
   fpEmail: '', fpOTP: '',
-  obStep: 1, selTmpl: 0, obMode: null, menuUploadImage: '',
+  obStep: 1, selTmpl: 0, obMode: null, menuUploadImage: '', menuUploadImages: [],
   edCat: null, editProdIdx: null,
   rec: null, listening: false,
   _dragCatIdx: null, _dragProdIdx: null, _editCatName: null,
@@ -1352,7 +1352,7 @@ var S = {
 function resetState() {
   S.user = null; S.biz = null; S.menuId = null; S.data = null;
   S.fpEmail = ''; S.fpOTP = '';
-  S.obStep = 1; S.selTmpl = 0; S.obMode = null; S.menuUploadImage = '';
+  S.obStep = 1; S.selTmpl = 0; S.obMode = null; S.menuUploadImage = ''; S.menuUploadImages = [];
   S.edCat = null; S.editProdIdx = null;
   S.rec = null; S.listening = false;
   S._dragCatIdx = null; S._dragProdIdx = null; S._editCatName = null;
@@ -1435,7 +1435,7 @@ function renderDashboardMenuImages(){
   var wrap=document.getElementById('dash-menu-upload-status');if(!wrap)return;
   var saved=(S.data&&S.data.uploadedMenuImages)||((S.data&&S.data.uploadedMenuImage)?[S.data.uploadedMenuImage]:[]);
   var all=saved.concat(dashboardPendingMenuImages);
-  wrap.innerHTML=all.length?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;text-align:left">'+all.map(function(src,i){return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:5px"><img src="'+src+'" style="width:100%;height:100px;object-fit:contain;border-radius:6px"><div style="font-size:.68rem;color:#64748b;text-align:center;margin-top:4px">Page '+(i+1)+'</div></div>';}).join('')+'</div><div style="font-size:.75rem;color:#64748b;margin-top:8px">'+saved.length+' saved · '+dashboardPendingMenuImages.length+' new selected</div>':'No menu images selected yet';
+  wrap.innerHTML=all.length?'<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px;text-align:left">'+all.map(function(src,i){var savedCount=saved.length;return '<div style="border:1px solid #e2e8f0;border-radius:10px;padding:5px"><img src="'+src+'" style="width:100%;height:100px;object-fit:contain;border-radius:6px"><div style="font-size:.68rem;color:#64748b;text-align:center;margin-top:4px">Page '+(i+1)+'</div>'+(i<savedCount?'<div style="display:flex;gap:4px;margin-top:5px"><button type="button" class="btn btn-outline" style="padding:4px 7px;flex:1" '+(i===0?'disabled':'')+' onclick="moveSavedMenuImage('+i+',-1)">↑</button><button type="button" class="btn btn-outline" style="padding:4px 7px;flex:1" '+(i===savedCount-1?'disabled':'')+' onclick="moveSavedMenuImage('+i+',1)">↓</button></div>':'<div style="font-size:.65rem;color:#0d9488;text-align:center;margin-top:4px">New</div>')+'</div>';}).join('')+'</div><div style="font-size:.75rem;color:#64748b;margin-top:8px">'+saved.length+' saved · '+dashboardPendingMenuImages.length+' new selected. Use ↑ ↓ to change saved page order.</div>':'No menu images selected yet';
 }
 function handleDashboardMenuImageUpload(input){
   var files=Array.from(input&&input.files||[]);if(!files.length)return;
@@ -1445,6 +1445,17 @@ function handleDashboardMenuImageUpload(input){
   if(saved.length+dashboardPendingMenuImages.length+valid.length>20){toast('You can upload up to 20 menu images in total.','error');valid=valid.slice(0,Math.max(0,20-saved.length-dashboardPendingMenuImages.length));}
   Promise.all(valid.map(function(file){return new Promise(function(resolve){var reader=new FileReader();reader.onload=function(e){resolve(e.target.result);};reader.onerror=function(){resolve(null);};reader.readAsDataURL(file);});})).then(function(results){dashboardPendingMenuImages=dashboardPendingMenuImages.concat(results.filter(Boolean));renderDashboardMenuImages();});
   input.value='';
+}
+async function moveSavedMenuImage(index,delta){
+  var images=((S.data&&S.data.uploadedMenuImages)||[]).slice(),next=index+delta;
+  if(next<0||next>=images.length)return;
+  var order=images.map(function(_,i){return i;});
+  var temp=order[index];order[index]=order[next];order[next]=temp;
+  try{
+    var result=await api('PATCH','/menu/'+S.menuId+'/upload-image/order',{order:order});
+    if(S.data){S.data.uploadedMenuImages=result.images||images;S.data.uploadedMenuImage=S.data.uploadedMenuImages[0]||'';}
+    renderDashboardMenuImages();toast('Menu page order updated. Publish the QR menu to make it live ✓');
+  }catch(e){toast(e.message||'Could not update menu page order','error');}
 }
 async function saveDashboardMenuUpload(){
   var btn=document.getElementById('dash-menu-save');
@@ -1494,32 +1505,62 @@ async function setMenuManagementMode(mode){
   }catch(e){toast(e.message||'Could not change menu mode','error');}
   finally{buttons.forEach(function(b){if(b)b.disabled=false;});}
 }
-function handleMenuImageUpload(input){
+function handleLogoUpload(input){
   var file=input&&input.files&&input.files[0];
-  if(!file) return;
-  if(file.size>15*1024*1024){toast('Image is too large. Maximum 15MB.','error');input.value='';return;}
-  if(!/^image\/(png|jpeg|webp)$/i.test(file.type)){toast('Please upload a PNG, JPG, or WebP image','error');input.value='';return;}
+  if(!file)return;
+  if(!/^image\/(png|jpeg|webp|svg\\+xml)$/i.test(file.type)){
+    toast('Please choose a PNG, JPG, WebP or SVG logo','error');input.value='';return;
+  }
+  if(file.size>5*1024*1024){
+    toast('Logo image must be 5MB or smaller','error');input.value='';return;
+  }
   var reader=new FileReader();
   reader.onload=function(e){
-    S.menuUploadImage=e.target.result;
-    var img=document.getElementById('ob-menu-preview'), ph=document.getElementById('ob-upload-placeholder');
-    if(img){img.src=S.menuUploadImage;img.style.display='block';}
-    if(ph) ph.style.display='none';
-    var st=document.getElementById('ob-upload-status');
-    if(st) st.textContent=file.name+' selected ✓';
+    var data=String(e.target.result||'');
+    if(!data){toast('Could not read logo image','error');return;}
+    var hidden=document.getElementById('b-logo-data');
+    var preview=document.getElementById('b-logo-preview');
+    var placeholder=document.getElementById('b-logo-placeholder');
+    if(hidden)hidden.value=data;
+    if(preview){preview.src=data;preview.style.display='block';}
+    if(placeholder)placeholder.style.display='none';
+    toast('Logo selected ✓');
   };
+  reader.onerror=function(){toast('Could not read logo image','error');};
   reader.readAsDataURL(file);
+  input.value='';
+}
+function renderOnboardingMenuImages(){
+  var wrap=document.getElementById('ob-menu-preview-list'),ph=document.getElementById('ob-upload-placeholder');
+  if(!wrap)return;
+  wrap.innerHTML=(S.menuUploadImages||[]).map(function(src,i){return '<div style="border:1px solid #dbe4ea;border-radius:9px;padding:5px;background:#fff"><img src="'+src+'" alt="Menu page '+(i+1)+'" style="width:100%;height:110px;object-fit:contain"><div style="font-size:.68rem;color:#64748b;text-align:center;margin-top:4px">Page '+(i+1)+'</div></div>';}).join('');
+  wrap.style.display=S.menuUploadImages.length?'grid':'none';
+  if(ph)ph.style.display=S.menuUploadImages.length?'none':'';
+  var st=document.getElementById('ob-upload-status');if(st)st.textContent=S.menuUploadImages.length+' page(s) selected ✓';
+}
+function handleMenuImageUpload(input){
+  var files=Array.from(input&&input.files||[]);if(!files.length)return;
+  var valid=files.filter(function(file){return file.size<=15*1024*1024&&/^image\/(png|jpeg|webp)$/i.test(file.type);});
+  if(valid.length!==files.length)toast('Only PNG, JPG or WebP images up to 15MB each are allowed. Invalid files skipped.','error');
+  if(S.menuUploadImages.length+valid.length>20){toast('You can upload up to 20 menu pages.','error');valid=valid.slice(0,Math.max(0,20-S.menuUploadImages.length));}
+  Promise.all(valid.map(function(file){return new Promise(function(resolve){var reader=new FileReader();reader.onload=function(e){resolve(e.target.result);};reader.onerror=function(){resolve(null);};reader.readAsDataURL(file);});})).then(function(results){
+    S.menuUploadImages=S.menuUploadImages.concat(results.filter(Boolean));
+    S.menuUploadImage=S.menuUploadImages[0]||'';
+    renderOnboardingMenuImages();
+  });
+  input.value='';
 }
 async function saveMenuUpload(){
   if(!S.menuId){throw new Error('Please complete business details first');}
-  if(!S.menuUploadImage){throw new Error('Please upload your menu image');}
-  var r=await api('POST','/menu/'+S.menuId+'/upload-image',{imageBase64:S.menuUploadImage});
-  if(S.data){
-    S.data.menuMode='UPLOAD';
-    S.data.uploadedMenuImage=r.imageUrl||S.menuUploadImage;
+  if(!S.menuUploadImages.length){throw new Error('Please upload at least one menu page');}
+  var combined=[];
+  for(var i=0;i<S.menuUploadImages.length;i++){
+    var r=await api('POST','/menu/'+S.menuId+'/upload-image',{imageBase64:S.menuUploadImages[i],append:i>0});
+    combined=r.images||combined.concat([r.imageUrl]);
   }
+  if(S.data){S.data.menuMode='UPLOAD';S.data.uploadedMenuImages=combined;S.data.uploadedMenuImage=combined[0]||'';}
   S.obMode='UPLOAD';
-  return r;
+  return {images:combined};
 }
 async function switchToEditor(){
   if(!S.menuId) return;
