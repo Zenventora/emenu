@@ -1430,7 +1430,7 @@ function renderDashboardMenuImages(){
 }
 function handleDashboardMenuImageUpload(input){
   var files=Array.from(input&&input.files||[]);if(!files.length)return;
-  var valid=files.filter(function(file){return file.size<=15*1024*1024&&/^image\\/(png|jpeg|webp)$/i.test(file.type);});
+  var valid=files.filter(function(file){return file.size<=15*1024*1024&&/^image\/(png|jpeg|webp)$/i.test(file.type);});
   if(valid.length!==files.length)toast('Only PNG, JPG or WebP images up to 15MB each are allowed. Invalid files skipped.','error');
   var saved=(S.data&&S.data.uploadedMenuImages)||((S.data&&S.data.uploadedMenuImage)?[S.data.uploadedMenuImage]:[]);
   if(saved.length+dashboardPendingMenuImages.length+valid.length>20){toast('You can upload up to 20 menu images in total.','error');valid=valid.slice(0,Math.max(0,20-saved.length-dashboardPendingMenuImages.length));}
