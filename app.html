@@ -2188,7 +2188,8 @@ async function openBillingPrompt(){
   if(!status.paymentConfigured){
     toast('Payment gateway setup is pending. Please contact ZenVentora support.','error');return;
   }
-  if(!confirm('You have used all 5 free QR updates this month. Pay ₹49 once to unlock unlimited QR updates until this month ends?'))return;
+  var priceLabel='₹'+(Number(status.pricePaise||4900)/100).toFixed(2);
+  if(!confirm('You have used all 5 free QR updates this month. Pay '+priceLabel+' once to unlock unlimited QR updates until this month ends?'))return;
   await startMonthlyPayment();
 }
 async function startMonthlyPayment(){
