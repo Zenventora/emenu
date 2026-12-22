@@ -849,7 +849,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
               <div class="qr-frame"><img id="qr-img" src="" alt="QR Code" width="180" height="180"></div>
               <div class="qr-url-box" id="qr-url-txt"></div>
               <div class="qr-btns">
-                <a id="qr-dl" class="btn btn-primary" download="emenu-qr.png" onclick="if(!S.data||!S.data.qr){event.preventDefault();publishAndGenQR();}">⬇️ Download PNG</a>
+                <a id="qr-dl" class="btn btn-primary" href="#" download="emenu-qr-poster.png" onclick="event.preventDefault();downloadBrandedQR()">⬇️ Download PNG</a>
                 <button class="btn btn-outline" onclick="copyMenuURL()">🔗 Copy Link</button>
                 <button id="qr-primary-action" class="btn btn-outline" onclick="handleQrPrimaryAction()">↻ Publish Update</button>
                 <button class="btn btn-outline" onclick="previewMenu()">👁️ Preview</button>
@@ -3013,6 +3013,185 @@ async function saveBiz(){
     refreshDash(); toast('Business details saved ✓');
   } catch(e){toast(e.message||'Failed to save','error');}
 }
+async function downloadBrandedQR(){
+  var imgEl=document.getElementById('qr-img');
+  // Export the QR already displayed in the dashboard. Never generate or replace a QR during download.
+  var source=(imgEl&&imgEl.src&&imgEl.src!=='about:blank'?imgEl.src:'')||((S.data&&S.data.qr&&S.data.qr.qrPng)||'');
+  if(!source){toast('Your existing QR code is not loaded yet. Please open the QR tab and try again.','error');return;}
+
+  function loadImage(url){
+    return new Promise(function(resolve,reject){
+      var image=new Image();
+      image.crossOrigin='anonymous';
+      image.onload=function(){resolve(image);};
+      image.onerror=function(){reject(new Error('Image could not be loaded'));};
+      image.src=url;
+    });
+  }
+  function roundRectPath(context,x,y,width,height,radius){
+    var r=Math.min(radius,width/2,height/2);
+    context.beginPath();
+    context.moveTo(x+r,y);
+    context.lineTo(x+width-r,y);
+    context.quadraticCurveTo(x+width,y,x+width,y+r);
+    context.lineTo(x+width,y+height-r);
+    context.quadraticCurveTo(x+width,y+height,x+width-r,y+height);
+    context.lineTo(x+r,y+height);
+    context.quadraticCurveTo(x,y+height,x,y+height-r);
+    context.lineTo(x,y+r);
+    context.quadraticCurveTo(x,y,x+r,y);
+    context.closePath();
+  }
+  function fitFont(context,text,maxWidth,startSize,minSize,weight,family){
+    var size=startSize;
+    context.font=weight+' '+size+'px '+family;
+    while(context.measureText(text).width>maxWidth&&size>minSize){
+      size-=2;
+      context.font=weight+' '+size+'px '+family;
+    }
+    return size;
+  }
+  try{
+    var qrImage=await loadImage(source);
+    var biz=(S.data&&S.data.biz)||{};
+    var name=String(biz.name||'Your Restaurant').trim()||'Your Restaurant';
+    var logoUrl=String(biz.logo||'').trim();
+    var logoImage=null;
+    if(logoUrl){
+      try{logoImage=await loadImage(logoUrl);}catch(logoError){console.warn('Business logo could not be loaded for QR poster',logoError);}
+    }
+
+    // High-resolution portrait poster designed from the supplied reference.
+    var w=1024,h=1536;
+    var canvas=document.createElement('canvas');
+    canvas.width=w;canvas.height=h;
+    var ctx=canvas.getContext('2d');
+    if(!ctx) throw new Error('Canvas is not supported in this browser');
+
+    // Soft ivory background with mint and blue flowing corners.
+    var bg=ctx.createLinearGradient(0,0,w,h);
+    bg.addColorStop(0,'#F0FBF8');
+    bg.addColorStop(.45,'#FFFEF8');
+    bg.addColorStop(1,'#EAF7FC');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(652,0);
+    ctx.bezierCurveTo(736,50,706,112,779,181);
+    ctx.bezierCurveTo(848,248,936,265,w,331);
+    ctx.lineTo(w,0);ctx.closePath();
+    ctx.fillStyle='#C8EDE0';ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0,1182);
+    ctx.bezierCurveTo(77,1253,151,1283,222,1340);
+    ctx.bezierCurveTo(278,1392,193,1490,0,h);
+    ctx.closePath();ctx.fillStyle='#BFE8F0';ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(w,1268);
+    ctx.bezierCurveTo(940,1320,927,1410,847,h);
+    ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle='#D6EBF8';ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(0,0);ctx.lineTo(172,0);
+    ctx.bezierCurveTo(120,72,66,93,0,115);
+    ctx.closePath();ctx.fillStyle='rgba(255,255,255,.34)';ctx.fill();
+    ctx.restore();
+
+    // Thin, rounded gold frame.
+    roundRectPath(ctx,58,56,w-116,h-112,44);
+    ctx.strokeStyle='#C9AD6C';ctx.lineWidth=5;ctx.stroke();
+
+    var center=w/2;
+    var hasLogo=!!logoImage;
+    var shift=hasLogo?0:174;
+    var logoCenterY=245;
+    if(logoImage){
+      ctx.save();
+      ctx.beginPath();ctx.arc(center,logoCenterY,137,0,Math.PI*2);
+      ctx.fillStyle='#D1B16C';ctx.fill();
+      ctx.beginPath();ctx.arc(center,logoCenterY,130,0,Math.PI*2);
+      ctx.fillStyle='#FFF9E8';ctx.fill();
+      ctx.beginPath();ctx.arc(center,logoCenterY,124,0,Math.PI*2);ctx.clip();
+      // Cover-crop the logo while preserving its circular presentation.
+      var side=Math.min(logoImage.width,logoImage.height);
+      var sx=(logoImage.width-side)/2,sy=(logoImage.height-side)/2;
+      ctx.drawImage(logoImage,sx,sy,side,side,center-124,logoCenterY-124,248,248);
+      ctx.restore();
+      ctx.beginPath();ctx.arc(center,logoCenterY,130,0,Math.PI*2);
+      ctx.strokeStyle='#E3C77E';ctx.lineWidth=4;ctx.stroke();
+    }
+
+    // Business name is always centered beneath the logo (or at top when no logo exists).
+    var nameY=hasLogo?484:326;
+    var nameSize=fitFont(ctx,name,850,86,42,'800','Inter, Arial, sans-serif');
+    ctx.fillStyle='#103B68';
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.font='800 '+nameSize+'px Inter, Arial, sans-serif';
+    ctx.fillText(name,center,nameY,850);
+
+    var scanOneY=hasLogo?572:414;
+    var scanTwoY=hasLogo?635:477;
+    ctx.fillStyle='#253A4F';ctx.font='500 51px Inter, Arial, sans-serif';
+    ctx.fillText('Scan to View',center,scanOneY);
+    ctx.fillText('Our Menu',center,scanTwoY);
+
+    // White QR panel with a gold outline; the original QR pixels are kept intact.
+    var frameSize=536,frameX=(w-frameSize)/2,frameY=hasLogo?666:508;
+    roundRectPath(ctx,frameX,frameY,frameSize,536,31);
+    ctx.fillStyle='rgba(255,255,255,.88)';ctx.fill();
+    ctx.strokeStyle='#F0DCAF';ctx.lineWidth=5;ctx.stroke();
+    var qrSize=478,qrX=(w-qrSize)/2,qrY=frameY+29;
+    ctx.imageSmoothingEnabled=false;
+    ctx.drawImage(qrImage,qrX,qrY,qrSize,qrSize);
+
+    // Product label below the QR code.
+    ctx.fillStyle='#103B68';
+    ctx.font='800 56px Inter, Arial, sans-serif';
+    ctx.fillText('eMenu',center,hasLogo?1241:1083);
+
+    // Powered-by line with fine gold dividers.
+    var poweredY=hasLogo?1314:1156;
+    ctx.strokeStyle='#C9AD6C';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(250,poweredY);ctx.lineTo(384,poweredY);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(640,poweredY);ctx.lineTo(774,poweredY);ctx.stroke();
+    ctx.fillStyle='#34475A';ctx.font='500 38px Inter, Arial, sans-serif';
+    ctx.fillText('Powered by',center,poweredY);
+
+    // Use the hand-and-leaf icon cropped from the user's original poster.
+    // The poster layout, text, colors, and QR code stay unchanged.
+    var brandY=hasLogo?1400:1242;
+    ctx.save();
+    var handMarkImage=new Image();
+    handMarkImage.src='data:image/png;base64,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';
+    await new Promise(function(resolve,reject){
+      handMarkImage.onload=resolve;
+      handMarkImage.onerror=function(){reject(new Error('ZenVentora hand mark image failed to load'));};
+      if(handMarkImage.complete&&handMarkImage.naturalWidth) resolve();
+    });
+    ctx.drawImage(handMarkImage,277,brandY-30,165,59);
+
+    var brandFont=50;
+    ctx.font='700 '+brandFont+'px Georgia, "Times New Roman", serif';
+    var zenWidth=ctx.measureText('Zen').width;
+    var wordX=454;
+    ctx.textAlign='left';ctx.textBaseline='middle';
+    ctx.fillStyle='#103B68';ctx.fillText('Zen',wordX,brandY);
+    ctx.fillStyle='#188653';ctx.fillText('Ventora',wordX+zenWidth,brandY);
+    ctx.restore();
+
+    var anchor=document.createElement('a');
+    var filename=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'restaurant';
+    anchor.download=filename+'-emenu-qr-poster.png';
+    anchor.href=canvas.toDataURL('image/png');
+    document.body.appendChild(anchor);anchor.click();anchor.remove();
+    toast('Branded QR poster downloaded ✓','success');
+  }catch(err){
+    console.error('Branded QR poster download failed',err);
+    toast('Could not create the QR poster. Generate the QR again and retry.','error');
+  }
+}
+
+
 async function publishAndGenQR(){
   if(!S.menuId){toast('Please complete onboarding first','error');return;}
   var btn=event&&event.target; if(btn){btn.disabled=true;btn.textContent='Publishing…';}
