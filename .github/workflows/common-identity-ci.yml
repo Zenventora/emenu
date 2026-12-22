@@ -3,7 +3,12 @@ name: EMenu Common Identity CI
 on:
   push:
     branches:
+      - main
       - feature/common-identity-auth
+    paths:
+      - "app.html"
+      - "server/**"
+      - ".github/workflows/common-identity-ci.yml"
   pull_request:
     branches:
       - main

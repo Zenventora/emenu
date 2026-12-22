@@ -72,18 +72,19 @@ router.get('/menu/:slug', async (req: Request, res: Response): Promise<void> => 
     }
 
     const snapshot: any = menu.publishedSnapshot
-    // UPLOAD mode must use the current uploaded images, not an older publish snapshot.
-    // Owners can switch to UPLOAD and add images after a prior EDITOR publish.
-    // In that case the snapshot is valid but stale and would otherwise hide the uploads.
-    if (menu.menuMode !== 'UPLOAD' && snapshot && snapshot.business && snapshot.menu) {
+    // The published snapshot is the customer-facing source of truth in both modes.
+    // Draft uploads must not appear on the public QR until the owner publishes again.
+    // Business logo is read live so a logo-only settings change does not require a
+    // paid QR republish and never leaves the default placeholder on the public page.
+    if (snapshot && snapshot.business && snapshot.menu) {
       const snapMenu = snapshot.menu
-      const filteredCategories = (snapMenu.categories || []).map((cat: any) => ({
+      const filteredCategories = menu.menuMode === 'UPLOAD' ? (snapMenu.categories || []) : (snapMenu.categories || []).map((cat: any) => ({
         ...cat,
         products: (cat.products || [])
           .filter((product: any) => product.disabledDate !== todayStr)
           .filter((product: any) => !product.availableDays?.length || product.availableDays.includes(todayAbbr)),
       })).filter((cat: any) => cat.products.length > 0)
-      res.json({ business: snapshot.business, menu: { ...snapMenu, categories: filteredCategories } })
+      res.json({ business: { ...snapshot.business, logoUrl: business.logoUrl }, menu: { ...snapMenu, categories: filteredCategories } })
       return
     }
 

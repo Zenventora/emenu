@@ -1,7 +1,11 @@
 import jwt from 'jsonwebtoken'
 
-const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || 'emenu_access_secret_change_in_prod'
-const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'emenu_refresh_secret_change_in_prod'
+const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'emenu_access_secret_change_in_prod')
+const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'emenu_refresh_secret_change_in_prod')
+
+if (process.env.NODE_ENV === 'production' && (!ACCESS_SECRET || !REFRESH_SECRET || ACCESS_SECRET === REFRESH_SECRET)) {
+  throw new Error('Production requires distinct JWT_ACCESS_SECRET and JWT_REFRESH_SECRET values.')
+}
 
 export interface AccessTokenPayload {
   userId: string
