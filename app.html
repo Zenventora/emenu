@@ -720,7 +720,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
       <div class="dash-topbar">
         <h1 id="dash-title">Overview</h1>
         <div style="display:flex;align-items:center;gap:10px">
-          <span style="font-size:.72rem;padding:3px 10px;border-radius:999px;font-weight:700;background:#dcfce7;color:#166534">Free Plan</span>
+          <button id="plan-usage-badge" class="btn btn-outline btn-sm" style="font-size:.72rem;padding:7px 11px;border-color:#bbf7d0;background:#f0fdf4;color:#166534" onclick="openBillingPrompt()">Free Plan · loading…</button>
           <button class="btn btn-primary btn-sm" onclick="if(document.getElementById('t-editor').style.display!=='none'){openProdModal()}else{tab('editor',document.querySelectorAll('.nav-item')[1])}">+ Add Item</button>
         </div>
       </div>
@@ -828,7 +828,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
               <div class="qr-btns">
                 <a id="qr-dl" class="btn btn-primary" download="emenu-qr.png" onclick="if(!S.data||!S.data.qr){event.preventDefault();publishAndGenQR();}">⬇️ Download PNG</a>
                 <button class="btn btn-outline" onclick="copyMenuURL()">🔗 Copy Link</button>
-                <button class="btn btn-outline" onclick="publishAndGenQR()">⚡ Generate QR</button>
+                <button class="btn btn-outline" onclick="publishAndGenQR()">↻ Publish Update</button>
                 <button class="btn btn-outline" onclick="previewMenu()">👁️ Preview</button>
               </div>
             </div>
@@ -1101,6 +1101,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
   </div>
 </div>
 
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
 <script>
 // ─────────────────────────────────────────
 // GOOGLE SIGN-IN CONFIG
@@ -1143,6 +1144,7 @@ async function bootstrapAuthenticatedProduct() {
   var business=response.business||null;
   var menu=business && Array.isArray(business.menus) ? business.menus[0] : null;
   syncFromAPI(business,menu);
+  loadBillingStatus();
   S.initialized=true;
   if(business) show('s-dashboard');
   else show('s-onboard');
@@ -2152,6 +2154,68 @@ var todayStr=(function(){var d=new Date();return d.getFullYear()+'-'+String(d.ge
 var todayDayAbbr=(function(){var days=['sun','mon','tue','wed','thu','fri','sat'];return days[new Date().getDay()];})()
 var DAY_NAMES=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 
+
+var _emenuBillingStatus=null;
+async function loadBillingStatus(){
+  var badge=document.getElementById('plan-usage-badge');
+  try{
+    var status=await api('GET','/billing/status');
+    _emenuBillingStatus=status;
+    if(badge){
+      if(status.paid){
+        badge.textContent='Monthly Unlimited · Active';
+        badge.style.background='#eff6ff';badge.style.borderColor='#bfdbfe';badge.style.color='#1d4ed8';
+      }else{
+        badge.textContent='Free Plan · '+status.freeRemaining+'/5 updates left';
+        badge.style.background=status.freeRemaining===0?'#fff7ed':'#f0fdf4';
+        badge.style.borderColor=status.freeRemaining===0?'#fed7aa':'#bbf7d0';
+        badge.style.color=status.freeRemaining===0?'#c2410c':'#166534';
+      }
+    }
+    return status;
+  }catch(e){
+    if(badge)badge.textContent='Plan status';
+    return null;
+  }
+}
+async function openBillingPrompt(){
+  var status=await loadBillingStatus();
+  if(!status){toast('Unable to load plan details. Please retry.','error');return;}
+  if(status.paid){toast('Your monthly unlimited plan is already active ✓');return;}
+  if(status.freeRemaining>0){
+    toast(status.freeRemaining+' free QR updates remaining this month.','info');return;
+  }
+  if(!status.paymentConfigured){
+    toast('Payment gateway setup is pending. Please contact ZenVentora support.','error');return;
+  }
+  var priceLabel='₹'+(Number(status.pricePaise||4900)/100).toFixed(2);
+  if(!confirm('You have used all 5 free QR updates this month. Pay '+priceLabel+' once to unlock unlimited QR updates until this month ends?'))return;
+  await startMonthlyPayment();
+}
+async function startMonthlyPayment(){
+  try{
+    var order=await api('POST','/billing/order',{});
+    if(order.alreadyPaid){await loadBillingStatus();toast('Monthly unlimited access is already active ✓');return;}
+    if(typeof Razorpay==='undefined'){toast('Payment checkout could not load. Please refresh and retry.','error');return;}
+    var checkout=new Razorpay({
+      key:order.keyId,amount:order.amount,currency:order.currency,order_id:order.orderId,
+      name:'ZenVentora E-Menu',description:'Monthly unlimited QR updates',
+      prefill:{name:(S.user&&S.user.name)||'',email:(S.user&&S.user.email)||''},
+      theme:{color:'#0ea5a4'},
+      handler:async function(response){
+        try{
+          await api('POST','/billing/verify',response);
+          await loadBillingStatus();
+          toast('Payment successful! Unlimited QR updates are active for this month ✓');
+        }catch(e){toast(e.message||'Payment verification pending. Please contact support if amount was deducted.','error');}
+      },
+      modal:{ondismiss:function(){toast('Payment was not completed. Your plan has not changed.','info');}}
+    });
+    checkout.on('payment.failed',function(){toast('Payment failed. No plan change was made. Please retry.','error');});
+    checkout.open();
+  }catch(e){toast(e.message||'Unable to start payment','error');}
+}
+
 async function loadAdsSettings(){
   if(!S.menuId) return;
   try{
@@ -2777,17 +2841,21 @@ async function saveBiz(){
 }
 async function publishAndGenQR(){
   if(!S.menuId){toast('Please complete onboarding first','error');return;}
-  var btn=event&&event.target; if(btn){btn.disabled=true;btn.textContent='Generating…';}
+  var btn=event&&event.target; if(btn){btn.disabled=true;btn.textContent='Publishing…';}
   try {
     var r=await api('POST','/qr/'+S.menuId+'/generate');
-    toast('QR Code generated! 🎉');
+    toast('Menu published to customer QR ✓');
     document.getElementById('qr-img').src=r.qrCode.qrPng;
     document.getElementById('qr-dl').href=r.qrCode.qrPng;
     document.getElementById('qr-url-txt').textContent=r.publicUrl;
     if(S.data){S.data.pub=true;S.data.qr=r.qrCode;}
     document.getElementById('sv-status').textContent='Live ✅';
-  } catch(e){toast(e.message||'Failed to generate QR','error');}
-  finally{if(btn){btn.disabled=false;btn.textContent='⬇️ Download PNG';}}
+    await loadBillingStatus();
+  } catch(e){
+    toast(e.message||'Failed to generate QR','error');
+    if(String(e.message||'').toLowerCase().includes('5 free qr updates')) openBillingPrompt();
+  }
+  finally{if(btn){btn.disabled=false;btn.textContent='↻ Publish Update';}}
 }
 
 // ─────────────────────────────────────────

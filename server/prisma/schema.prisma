@@ -108,6 +108,7 @@ model Menu {
   promotionTitle String?
   promotionDetails String?
   promotionEnabled Boolean @default(false)
+  publishedSnapshot Json?
   isPublished  Boolean    @default(false)
   publishedAt  DateTime?
   customColors Json?
@@ -192,4 +193,36 @@ model EmenuIdentityLink {
 
   @@index([email])
   @@map("emenu_identity_links")
+}
+
+
+model MonthlyUsage {
+  id            String   @id @default(uuid())
+  userId        String
+  month         String
+  freePublishes Int      @default(0)
+  paid          Boolean  @default(false)
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@unique([userId, month])
+  @@index([month])
+  @@map("monthly_usage")
+}
+
+model BillingPayment {
+  id                String   @id @default(uuid())
+  userId            String
+  month             String
+  amount            Int      @default(4900)
+  currency          String   @default("INR")
+  razorpayOrderId   String   @unique
+  razorpayPaymentId String?  @unique
+  status            String   @default("CREATED")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([userId, month])
+  @@map("billing_payments")
 }
