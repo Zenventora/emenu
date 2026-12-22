@@ -1462,17 +1462,22 @@ async function saveDashboardMenuUpload(){
   var btn=document.getElementById('dash-menu-save');
   if(!dashboardPendingMenuImages.length){toast('Choose one or more new menu images first','error');return;}
   if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  var combined=(S.data&&S.data.uploadedMenuImages)||((S.data&&S.data.uploadedMenuImage)?[S.data.uploadedMenuImage]:[]);
   try{
-    var combined=(S.data&&S.data.uploadedMenuImages)||((S.data&&S.data.uploadedMenuImage)?[S.data.uploadedMenuImage]:[]);
-    for(var i=0;i<dashboardPendingMenuImages.length;i++){
-      var result=await api('POST','/menu/'+S.menuId+'/upload-image',{imageBase64:dashboardPendingMenuImages[i],append:true});
+    // Remove each page from the pending queue only after the server confirms it.
+    // A retry after a partial failure therefore uploads only the remaining pages.
+    while(dashboardPendingMenuImages.length){
+      var result=await api('POST','/menu/'+S.menuId+'/upload-image',{imageBase64:dashboardPendingMenuImages[0],append:true});
       combined=result.images||combined.concat([result.imageUrl]);
+      dashboardPendingMenuImages.shift();
+      if(S.data){S.data.uploadedMenuImages=combined;S.data.uploadedMenuImage=combined[0]||'';}
+      renderDashboardMenuImages();
     }
     await api('PATCH','/menu/'+S.menuId+'/mode',{mode:'UPLOAD'});
     if(S.data){S.data.menuMode='UPLOAD';S.data.uploadedMenuImages=combined;S.data.uploadedMenuImage=combined[0]||'';}
     dashboardPendingMenuImages=[];applyMenuModeNavigation();renderDashboardMenuImages();
     toast('Menu pages saved. Publish from QR Code to make them live ✓');
-  }catch(e){toast(e.message||'Could not save menu images','error');}
+  }catch(e){if(S.data){S.data.uploadedMenuImages=combined;S.data.uploadedMenuImage=combined[0]||'';}renderDashboardMenuImages();toast(e.message||'Could not save menu images','error');}
   finally{if(btn){btn.disabled=false;btn.textContent='Save Menu Images';}}
 }
 function applyMenuModeNavigation(){
@@ -1509,7 +1514,7 @@ async function setMenuManagementMode(mode){
 function handleLogoUpload(input){
   var file=input&&input.files&&input.files[0];
   if(!file)return;
-  if(!/^image\/(png|jpeg|webp|svg\\+xml)$/i.test(file.type)){
+  if(!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(file.type)){
     toast('Please choose a PNG, JPG, WebP or SVG logo','error');input.value='';return;
   }
   if(file.size>5*1024*1024){
@@ -1556,9 +1561,12 @@ async function saveMenuUpload(){
   if(!S.menuUploadImages.length){throw new Error('Please upload at least one menu page');}
   var combined=[];
   for(var i=0;i<S.menuUploadImages.length;i++){
-    var r=await api('POST','/menu/'+S.menuId+'/upload-image',{imageBase64:S.menuUploadImages[i],append:i>0});
+    var r=await api('POST','/menu/'+S.menuId+'/upload-image',{imageBase64:S.menuUploadImages[i],append:i>0,replaceAll:i===0});
     combined=r.images||combined.concat([r.imageUrl]);
   }
+  // Persist the selected onboarding mode before QR publish. Without this, the
+  // published snapshot can be marked EDITOR and hide the uploaded page images.
+  await api('PATCH','/menu/'+S.menuId+'/mode',{mode:'UPLOAD'});
   if(S.data){S.data.menuMode='UPLOAD';S.data.uploadedMenuImages=combined;S.data.uploadedMenuImage=combined[0]||'';}
   S.obMode='UPLOAD';
   return {images:combined};
@@ -2254,7 +2262,7 @@ function refreshDash(){
   // Settings
   var f=function(id,v){var e=document.getElementById(id);if(e)e.value=v||'';};
   f('st-name',user.name); f('st-email',user.email); f('st-phone',user.phone||'');
-  f('st-bname',biz.name); f('st-bloc',biz.loc); f('st-btag',biz.tag); f('st-logo-data',biz.logo||''); var lp=document.getElementById('st-logo-preview'), lh=document.getElementById('st-logo-placeholder'); if(lp&&biz.logo){lp.src=biz.logo;lp.style.display='block';if(lh)lh.style.display='none';} else if(lp){lp.style.display='none';if(lh)lh.style.display='';}
+  f('st-bname',biz.name); f('st-bloc',biz.loc); f('st-btag',biz.tag); f('st-logo-data',biz.logoUrl||''); var lp=document.getElementById('st-logo-preview'), lh=document.getElementById('st-logo-placeholder'); if(lp&&biz.logoUrl){lp.src=biz.logoUrl;lp.style.display='block';if(lh)lh.style.display='none';} else if(lp){lp.style.display='none';if(lh)lh.style.display='';}
   f('st-bphone',S.biz&&S.biz.phone||''); f('st-bwa',S.biz&&S.biz.whatsapp||'');
   f('st-big',S.biz&&S.biz.instagram||''); f('st-bfb',S.biz&&S.biz.facebook||'');
   // Default to editor tab
