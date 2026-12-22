@@ -44,6 +44,10 @@ router.post('/:menuId/generate', async (req: AuthRequest, res: Response): Promis
     })
     const qrSvg = await QRCode.toString(publicUrl, { type: 'svg', margin: 2 })
 
+    // Enforce quota and persist the immutable customer-facing menu snapshot first.
+    // Do not create/update the QR record when publishing is rejected by the monthly limit.
+    const published = await publishMenuForUser(menu.id, req.userId!)
+
     let qrCode
     if (menu.qrCode) {
       qrCode = await prisma.qRCode.update({
@@ -56,7 +60,6 @@ router.post('/:menuId/generate', async (req: AuthRequest, res: Response): Promis
       })
     }
 
-    const published = await publishMenuForUser(menu.id, req.userId!)
     res.json({ qrCode, publicUrl, billing: {
       month: published.usage.month, freeUsed: published.usage.freePublishes,
       freeLimit: 5, paid: published.usage.paid,
