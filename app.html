@@ -2175,6 +2175,15 @@ function tab(name, btn){
   var titles={overview:'Overview',editor:'Menu Editor',upload:'Upload Menu',templates:'Templates',qr:'QR Code',today:"Today's Menu",ads:'Ads & Promotions',settings:'Settings'};
   document.getElementById('dash-title').textContent=titles[name]||name;
   if(name==='editor') renderEdCats();
+  if(name==='upload'){
+    var savedImage=S.data&&S.data.uploadedMenuImage||'';
+    var img=document.getElementById('dash-menu-preview'),ph=document.getElementById('dash-menu-upload-placeholder');
+    if(savedImage&&!S.menuUploadImage)S.menuUploadImage=savedImage;
+    if(img&&S.menuUploadImage){img.src=S.menuUploadImage;img.style.display='block';}
+    if(ph)ph.style.display=S.menuUploadImage?'none':'block';
+    var st=document.getElementById('dash-menu-upload-status');
+    if(st)st.textContent=savedImage?'Current uploaded menu image':'No menu image selected yet';
+  }
   if(name==='templates') renderTmplSplit('d');
   if(name==='today') initTodayTab();
   if(name==='ads') loadAdsSettings();
