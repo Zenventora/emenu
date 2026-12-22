@@ -1449,9 +1449,10 @@ function handleDashboardMenuImageUpload(input){
 async function moveSavedMenuImage(index,delta){
   var images=((S.data&&S.data.uploadedMenuImages)||[]).slice(),next=index+delta;
   if(next<0||next>=images.length)return;
-  var temp=images[index];images[index]=images[next];images[next]=temp;
+  var order=images.map(function(_,i){return i;});
+  var temp=order[index];order[index]=order[next];order[next]=temp;
   try{
-    var result=await api('PATCH','/menu/'+S.menuId+'/upload-image/order',{order:images.map(function(_,i){return i;})});
+    var result=await api('PATCH','/menu/'+S.menuId+'/upload-image/order',{order:order});
     if(S.data){S.data.uploadedMenuImages=result.images||images;S.data.uploadedMenuImage=S.data.uploadedMenuImages[0]||'';}
     renderDashboardMenuImages();toast('Menu page order updated. Publish the QR menu to make it live ✓');
   }catch(e){toast(e.message||'Could not update menu page order','error');}
