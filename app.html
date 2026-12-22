@@ -952,6 +952,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
               <div class="ig"><label>💬 WhatsApp</label><input type="tel" id="st-bwa" placeholder="+91 98765 43210"></div>
               <div class="ig"><label>📸 Instagram</label><input type="url" id="st-big" placeholder="https://instagram.com/yourpage"></div>
               <div class="ig"><label>📘 Facebook</label><input type="url" id="st-bfb" placeholder="https://facebook.com/yourpage"></div>
+              <div class="ig"><label>Shop Logo</label><div onclick="document.getElementById('st-logo-file').click()" style="border:1px dashed #cbd5e1;border-radius:12px;padding:14px;text-align:center;cursor:pointer"><img id="st-logo-preview" alt="Business logo preview" style="width:76px;height:76px;border-radius:50%;object-fit:cover;display:none;margin:0 auto 8px"><span id="st-logo-placeholder">🏪 Choose or change business logo</span></div><input type="file" id="st-logo-file" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="display:none" onchange="handleSettingsLogoUpload(this)"><input type="hidden" id="st-logo-data"></div>
               <button class="btn btn-primary btn-sm" onclick="saveBiz()">Save Changes</button>
             </div>
             <div class="card card-p" style="grid-column:1/-1">
@@ -2253,7 +2254,7 @@ function refreshDash(){
   // Settings
   var f=function(id,v){var e=document.getElementById(id);if(e)e.value=v||'';};
   f('st-name',user.name); f('st-email',user.email); f('st-phone',user.phone||'');
-  f('st-bname',biz.name); f('st-bloc',biz.loc); f('st-btag',biz.tag);
+  f('st-bname',biz.name); f('st-bloc',biz.loc); f('st-btag',biz.tag); f('st-logo-data',biz.logo||''); var lp=document.getElementById('st-logo-preview'), lh=document.getElementById('st-logo-placeholder'); if(lp&&biz.logo){lp.src=biz.logo;lp.style.display='block';if(lh)lh.style.display='none';} else if(lp){lp.style.display='none';if(lh)lh.style.display='';}
   f('st-bphone',S.biz&&S.biz.phone||''); f('st-bwa',S.biz&&S.biz.whatsapp||'');
   f('st-big',S.biz&&S.biz.instagram||''); f('st-bfb',S.biz&&S.biz.facebook||'');
   // Default to editor tab
@@ -2977,6 +2978,12 @@ async function saveAccount(){
     refreshDash(); toast('Account saved ✓');
   } catch(e){ toast(e.message||'Failed to save','error'); }
 }
+function handleSettingsLogoUpload(input){
+  var file=input&&input.files&&input.files[0];if(!file)return;
+  if(!/^image\/(png|jpeg|webp|svg\+xml)$/i.test(file.type)){toast('Choose a PNG, JPG, WebP or SVG logo','error');input.value='';return;}
+  if(file.size>5*1024*1024){toast('Logo must be 5MB or smaller','error');input.value='';return;}
+  var reader=new FileReader();reader.onload=function(e){var data=String(e.target.result||'');if(!data){toast('Could not read logo','error');return;}document.getElementById('st-logo-data').value=data;var p=document.getElementById('st-logo-preview');p.src=data;p.style.display='block';document.getElementById('st-logo-placeholder').style.display='none';toast('Logo selected — save business details');};reader.onerror=function(){toast('Could not read logo','error');};reader.readAsDataURL(file);input.value='';
+}
 async function saveBiz(){
   if(!S.biz) return;
   var name=document.getElementById('st-bname').value.trim()||S.biz.name;
@@ -2988,7 +2995,8 @@ async function saveBiz(){
   var facebook=document.getElementById('st-bfb').value.trim();
   var googleReviewUrl=(document.getElementById('ads-review-url')||{}).value||S.biz.googleReviewUrl||'';
   try {
-    var r=await api('PUT','/business/'+S.biz.id,{name,location:loc,tagline:tag,phone,whatsapp,instagram,facebook,googleReviewUrl});
+    var logoBase64=(document.getElementById('st-logo-data')||{}).value||S.biz.logoUrl||'';
+    var r=await api('PUT','/business/'+S.biz.id,{name,location:loc,tagline:tag,phone,whatsapp,instagram,facebook,googleReviewUrl,logoBase64});
     S.biz=r.business;
     S.data.biz.name=r.business.name; S.data.biz.loc=r.business.location||'';
     S.data.biz.tag=r.business.tagline||''; S.data.slug=r.business.slug;
