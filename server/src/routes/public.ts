@@ -72,7 +72,10 @@ router.get('/menu/:slug', async (req: Request, res: Response): Promise<void> => 
     }
 
     const snapshot: any = menu.publishedSnapshot
-    if (snapshot && snapshot.business && snapshot.menu) {
+    // UPLOAD mode must use the current uploaded images, not an older publish snapshot.
+    // Owners can switch to UPLOAD and add images after a prior EDITOR publish.
+    // In that case the snapshot is valid but stale and would otherwise hide the uploads.
+    if (menu.menuMode !== 'UPLOAD' && snapshot && snapshot.business && snapshot.menu) {
       const snapMenu = snapshot.menu
       const filteredCategories = (snapMenu.categories || []).map((cat: any) => ({
         ...cat,
