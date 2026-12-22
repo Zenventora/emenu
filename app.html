@@ -828,7 +828,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
               <div class="qr-btns">
                 <a id="qr-dl" class="btn btn-primary" download="emenu-qr.png" onclick="if(!S.data||!S.data.qr){event.preventDefault();publishAndGenQR();}">⬇️ Download PNG</a>
                 <button class="btn btn-outline" onclick="copyMenuURL()">🔗 Copy Link</button>
-                <button class="btn btn-outline" onclick="publishAndGenQR()">↻ Publish Update</button>
+                <button id="qr-primary-action" class="btn btn-outline" onclick="handleQrPrimaryAction()">↻ Publish Update</button>
                 <button class="btn btn-outline" onclick="previewMenu()">👁️ Preview</button>
               </div>
             </div>
@@ -2161,6 +2161,7 @@ async function loadBillingStatus(){
   try{
     var status=await api('GET','/billing/status');
     _emenuBillingStatus=status;
+    updateQrPrimaryAction(status);
     if(badge){
       if(status.paid){
         badge.textContent='Monthly Unlimited · Active';
@@ -2178,6 +2179,21 @@ async function loadBillingStatus(){
     return null;
   }
 }
+function updateQrPrimaryAction(status){
+  var btn=document.getElementById('qr-primary-action');
+  if(!btn||!status)return;
+  var needsPayment=!status.paid&&Number(status.freeRemaining)<=0;
+  btn.textContent=needsPayment?'₹ Pay Now':'↻ Publish Update';
+  btn.classList.toggle('btn-primary',needsPayment);
+  btn.classList.toggle('btn-outline',!needsPayment);
+  btn.title=needsPayment?'Unlock unlimited QR updates for this month':'Publish your latest menu changes';
+}
+async function handleQrPrimaryAction(){
+  var status=_emenuBillingStatus||await loadBillingStatus();
+  if(status&&!status.paid&&Number(status.freeRemaining)<=0){await openBillingPrompt();return;}
+  await publishAndGenQR();
+}
+
 async function openBillingPrompt(){
   var status=await loadBillingStatus();
   if(!status){toast('Unable to load plan details. Please retry.','error');return;}
@@ -2855,7 +2871,7 @@ async function publishAndGenQR(){
     toast(e.message||'Failed to generate QR','error');
     if(String(e.message||'').toLowerCase().includes('5 free qr updates')) openBillingPrompt();
   }
-  finally{if(btn){btn.disabled=false;btn.textContent='↻ Publish Update';}}
+  finally{if(btn){btn.disabled=false;updateQrPrimaryAction(_emenuBillingStatus);}}
 }
 
 // ─────────────────────────────────────────
