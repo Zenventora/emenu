@@ -15,7 +15,7 @@ import publicRouter from './routes/public'
 import billingRouter from './routes/billing'
 
 const app = express()
-const PORT = process.env.PORT || 4000
+const PORT = Number(process.env.PORT) || 4000
 const APP_URL = process.env.APP_URL || `http://localhost:${PORT}`
 
 // Fix: Render (and most cloud providers) sit behind a reverse proxy.
