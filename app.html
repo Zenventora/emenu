@@ -683,6 +683,10 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>
           Overview
         </button>
+        <button class="nav-item" onclick="tab('upload',this)">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 14l3-3 3 3 2-2 3 3"></path><circle cx="9" cy="8" r="1.5"></circle></svg>
+          Upload Menu
+        </button>
         <button class="nav-item active" onclick="tab('editor',this)">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           Menu Editor
@@ -768,6 +772,25 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
               </div>
               <div id="ed-products"></div>
             </div>
+          </div>
+        </div>
+
+        <!-- UPLOAD MENU TAB -->
+        <div id="t-upload" style="display:none">
+          <div class="card card-p" style="max-width:760px">
+            <h3 style="font-size:1.05rem;font-weight:800;color:var(--blue);margin-bottom:6px">Upload Menu Image</h3>
+            <p style="font-size:.82rem;color:#64748b;margin-bottom:18px">Upload a complete menu as an image. Your current customer-facing menu stays unchanged until you publish the update.</p>
+            <div onclick="document.getElementById('dash-menu-file').click()" style="border:2px dashed #cbd5e1;border-radius:16px;padding:28px 18px;text-align:center;background:#f8fafc;cursor:pointer">
+              <div id="dash-menu-upload-placeholder"><div style="font-size:2.2rem;margin-bottom:8px">🖼️</div><div style="font-size:.92rem;font-weight:800;color:#374151">Choose menu image</div><div style="font-size:.75rem;color:#9ca3af;margin-top:5px">PNG, JPG or WebP · up to 15MB</div></div>
+              <img id="dash-menu-preview" src="" alt="Uploaded menu preview" style="display:none;max-width:100%;max-height:560px;border-radius:12px;object-fit:contain">
+            </div>
+            <input type="file" id="dash-menu-file" accept="image/png,image/jpeg,image/webp" style="display:none" onchange="handleDashboardMenuImageUpload(this)">
+            <div id="dash-menu-upload-status" style="font-size:.78rem;color:#64748b;margin-top:10px;text-align:center"></div>
+            <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:18px">
+              <button class="btn btn-primary" id="dash-menu-save" onclick="saveDashboardMenuUpload()">Save Menu Image</button>
+              <button class="btn btn-outline" onclick="tab('qr',document.querySelectorAll('.nav-item')[4])">Go to QR & Publish</button>
+            </div>
+            <p style="font-size:.74rem;color:#94a3b8;margin-top:12px">Saving the image updates your draft. Use QR Code → Publish Update to make it live.</p>
           </div>
         </div>
 
@@ -1395,6 +1418,25 @@ function selectOnboardMode(mode){
     if(img){img.src=S.menuUploadImage;img.style.display='block';}
     if(ph) ph.style.display='none';
   }
+}
+function handleDashboardMenuImageUpload(input){
+  var file=input&&input.files&&input.files[0];if(!file)return;
+  if(file.size>15*1024*1024){toast('Image is too large. Maximum 15MB.','error');input.value='';return;}
+  if(!/^image\/(png|jpeg|webp)$/i.test(file.type)){toast('Please upload a PNG, JPG, or WebP image','error');input.value='';return;}
+  var reader=new FileReader();reader.onload=function(e){
+    S.menuUploadImage=e.target.result;
+    var img=document.getElementById('dash-menu-preview'),ph=document.getElementById('dash-menu-upload-placeholder');
+    if(img){img.src=S.menuUploadImage;img.style.display='block';}if(ph)ph.style.display='none';
+    var st=document.getElementById('dash-menu-upload-status');if(st)st.textContent=file.name+' selected ✓';
+  };reader.readAsDataURL(file);
+}
+async function saveDashboardMenuUpload(){
+  var btn=document.getElementById('dash-menu-save');
+  if(!S.menuUploadImage){toast('Please choose a menu image first','error');return;}
+  if(btn){btn.disabled=true;btn.textContent='Saving…';}
+  try{await saveMenuUpload();toast('Menu image saved to draft. Publish it from QR Code when ready ✓');}
+  catch(e){toast(e.message||'Could not save menu image','error');}
+  finally{if(btn){btn.disabled=false;btn.textContent='Save Menu Image';}}
 }
 function handleMenuImageUpload(input){
   var file=input&&input.files&&input.files[0];
@@ -2126,11 +2168,11 @@ function menuURL(){ return window.location.origin+'/menu/'+(S.data&&S.data.slug|
 function copyMenuURL(){ var u=menuURL(); if(navigator.clipboard){navigator.clipboard.writeText(u).then(()=>toast('Link copied!'));}else{var t=document.createElement('textarea');t.value=u;document.body.appendChild(t);t.select();document.execCommand('copy');t.remove();toast('Link copied!');} }
 
 function tab(name, btn){
-  var tabs=['overview','editor','templates','qr','today','ads','settings'];
+  var tabs=['overview','editor','upload','templates','qr','today','ads','settings'];
   tabs.forEach(t=>{ var e=document.getElementById('t-'+t); if(e) e.style.display=t===name?'block':'none'; });
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   if(btn) btn.classList.add('active');
-  var titles={overview:'Overview',editor:'Menu Editor',templates:'Templates',qr:'QR Code',today:"Today's Menu",ads:'Ads & Promotions',settings:'Settings'};
+  var titles={overview:'Overview',editor:'Menu Editor',upload:'Upload Menu',templates:'Templates',qr:'QR Code',today:"Today's Menu",ads:'Ads & Promotions',settings:'Settings'};
   document.getElementById('dash-title').textContent=titles[name]||name;
   if(name==='editor') renderEdCats();
   if(name==='templates') renderTmplSplit('d');
