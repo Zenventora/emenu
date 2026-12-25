@@ -165,6 +165,27 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
 .dash-main{flex:1;overflow-y:auto}
 .dash-topbar{background:#fff;border-bottom:1px solid #e5e7eb;padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:10}
 .dash-topbar h1{font-size:1.15rem;font-weight:800;color:var(--blue)}
+.emenu-account-profile{position:relative;z-index:30}
+.emenu-profile-wrap{position:relative}
+.emenu-profile-trigger{display:flex;align-items:center;gap:9px;max-width:250px;padding:5px 10px 5px 5px;border:1px solid #e2e8f0;border-radius:14px;background:#fff;color:#0f172a;cursor:pointer;text-align:left;font:inherit}
+.emenu-profile-trigger:hover,.emenu-profile-trigger[aria-expanded="true"]{border-color:#0ea5a4;background:#f8ffff}
+.emenu-profile-avatar{width:36px;height:36px;border-radius:50%;object-fit:cover;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.emenu-profile-initials{background:var(--grad);color:#fff;font-size:.82rem;font-weight:800}
+.emenu-profile-label{display:flex;flex-direction:column;min-width:0;line-height:1.25}
+.emenu-profile-label strong{font-size:.76rem;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emenu-profile-label small{font-size:.65rem;color:#64748b;max-width:145px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emenu-profile-chevron{width:7px;height:7px;border-right:1.5px solid #64748b;border-bottom:1.5px solid #64748b;transform:rotate(45deg);margin:0 2px 4px 5px}
+.emenu-profile-menu{position:absolute;right:0;top:calc(100% + 9px);width:260px;padding:8px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;box-shadow:0 18px 48px rgba(15,23,42,.16);z-index:100}
+.emenu-profile-menu[hidden]{display:none}
+.emenu-profile-menu-head{display:flex;align-items:center;gap:10px;padding:10px 9px 13px;border-bottom:1px solid #f1f5f9;margin-bottom:6px}
+.emenu-profile-menu-head span{display:flex;flex-direction:column;min-width:0}
+.emenu-profile-menu-head strong{font-size:.8rem;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emenu-profile-menu-head small{font-size:.68rem;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emenu-profile-menu>button{display:flex;align-items:center;justify-content:space-between;width:100%;padding:10px;border:0;border-radius:9px;background:transparent;color:#334155;text-align:left;font:600 .76rem Inter,sans-serif;cursor:pointer}
+.emenu-profile-menu>button:hover{background:#f1f5f9}
+.emenu-profile-menu>button.emenu-profile-signout{color:#dc2626}
+.emenu-profile-menu>button.emenu-profile-signout:hover{background:#fef2f2}
+@media(max-width:640px){.dash-topbar{padding:12px 14px;gap:8px}.emenu-profile-label{display:none}.emenu-profile-trigger{padding:4px 7px 4px 4px;gap:5px}.emenu-profile-avatar{width:32px;height:32px}.emenu-profile-menu{right:-6px;width:min(260px,calc(100vw - 28px))}}
 .dash-body{padding:28px;max-width:960px}
 
 /* CARDS */
@@ -724,6 +745,7 @@ body{font-family:'Inter',sans-serif;color:#111;background:#f8fafc;-webkit-font-s
       <div class="dash-topbar">
         <h1 id="dash-title">Overview</h1>
         <div style="display:flex;align-items:center;gap:10px">
+          <div id="emenu-account-profile" class="emenu-account-profile" aria-live="polite"></div>
           <button id="plan-usage-badge" class="btn btn-outline btn-sm" style="font-size:.72rem;padding:7px 11px;border-color:#bbf7d0;background:#f0fdf4;color:#166534" onclick="openBillingPrompt()">Free Plan · loading…</button>
           <button class="btn btn-primary btn-sm" onclick="if(document.getElementById('t-editor').style.display!=='none'){openProdModal()}else{tab('editor',document.querySelectorAll('.nav-item')[1])}">+ Add Item</button>
         </div>
@@ -1178,6 +1200,7 @@ async function bootstrapAuthenticatedProduct() {
   var menu=business && Array.isArray(business.menus) ? business.menus[0] : null;
   syncFromAPI(business,menu);
   loadBillingStatus();
+  renderEmenuAccountProfile();
   S.initialized=true;
   if(business) show('s-dashboard');
   else show('s-onboard');
@@ -2231,6 +2254,7 @@ function refreshDash(){
   var user=S.user;
   var biz=S.data.biz||{}, cats=S.data.menu.cats||[];
   var total=cats.reduce((s,c)=>s+c.items.length,0);
+  renderEmenuAccountProfile();
   // Sidebar user
   document.getElementById('sb-user').innerHTML='<div class="u-avatar">'+user.name.charAt(0).toUpperCase()+'</div><div style="min-width:0;flex:1"><div class="u-name">'+user.name+'</div><div class="u-email">'+user.email+'</div></div>';
   // Stats — real data only
