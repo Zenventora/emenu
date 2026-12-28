@@ -42,7 +42,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
 }))
 
-app.use(express.json({ limit: '25mb' }))   // allow up to 15MB source images after base64 encoding
+app.use(express.json({ limit: '25mb', verify: (req, _res, buf) => { (req as any).rawBody = Buffer.from(buf) } }))   // allow up to 15MB source images after base64 encoding
 app.use(express.urlencoded({ extended: true }))
 app.use(cookieParser())
 
