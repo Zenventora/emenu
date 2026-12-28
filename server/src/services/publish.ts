@@ -16,16 +16,20 @@ export async function publishMenuForUser(menuId: string, userId: string) {
     await tx.monthlyUsage.upsert({
       where: { userId_month: { userId, month } }, create: { userId, month }, update: {},
     })
-    const usage = await tx.monthlyUsage.findUniqueOrThrow({ where: { userId_month: { userId, month } } })
-    if (!usage.paid) {
+    let usage = await tx.monthlyUsage.findUniqueOrThrow({ where: { userId_month: { userId, month } } })
+    if (usage.freePublishes < 5) {
       const consumed = await tx.monthlyUsage.updateMany({
-        where: { userId, month, paid: false, freePublishes: { lt: 5 } },
-        data: { freePublishes: { increment: 1 } },
+        where: { userId, month, freePublishes: { lt: 5 } }, data: { freePublishes: { increment: 1 } },
       })
-      if (consumed.count !== 1) throw Object.assign(
-        new Error('You have used all 5 free QR updates this month. Pay ₹49 to publish unlimited updates until month end.'),
-        { statusCode: 402, code: 'MONTHLY_LIMIT_REACHED' },
+      if (consumed.count !== 1) throw Object.assign(new Error('Your free edit quota was just used. Please retry.'), { statusCode: 409 })
+    } else {
+      const wallet = await tx.editCreditWallet.findUnique({ where: { userId } })
+      if (!wallet || wallet.balance < 1) throw Object.assign(
+        new Error('You have used all 5 free edits. Buy 5 more edits for ₹14 to continue.'),
+        { statusCode: 402, code: 'EDIT_CREDITS_REQUIRED' },
       )
+      const spent = await tx.editCreditWallet.updateMany({ where: { userId, balance: { gt: 0 } }, data: { balance: { decrement: 1 } } })
+      if (spent.count !== 1) throw Object.assign(new Error('Edit credit balance changed. Please retry.'), { statusCode: 409 })
     }
     const snapshot = {
       business: {
@@ -57,6 +61,7 @@ export async function publishMenuForUser(menuId: string, userId: string) {
       where: { id: menu.id }, data: { isPublished: true, publishedAt: new Date(), publishedSnapshot: snapshot },
     })
     const latestUsage = await tx.monthlyUsage.findUniqueOrThrow({ where: { userId_month: { userId, month } } })
-    return { menu: updated, usage: latestUsage }
+    const wallet = await tx.editCreditWallet.findUnique({ where: { userId } })
+    return { menu: updated, usage: latestUsage, editCredits: wallet?.balance || 0 }
   }, { isolationLevel: 'Serializable' })
 }
