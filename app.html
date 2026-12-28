@@ -2345,71 +2345,61 @@ async function loadBillingStatus(){
     _emenuBillingStatus=status;
     updateQrPrimaryAction(status);
     if(badge){
-      if(status.paid){
-        badge.textContent='Monthly Unlimited · Active';
+      if(Number(status.editCredits)>0){
+        badge.textContent='Paid edits · '+status.editCredits+' left';
         badge.style.background='#eff6ff';badge.style.borderColor='#bfdbfe';badge.style.color='#1d4ed8';
       }else{
-        badge.textContent='Free Plan · '+status.freeRemaining+'/5 updates left';
+        badge.textContent='Free Plan · '+status.freeRemaining+'/5 edits left';
         badge.style.background=status.freeRemaining===0?'#fff7ed':'#f0fdf4';
         badge.style.borderColor=status.freeRemaining===0?'#fed7aa':'#bbf7d0';
         badge.style.color=status.freeRemaining===0?'#c2410c':'#166534';
       }
     }
     return status;
-  }catch(e){
-    if(badge)badge.textContent='Plan status';
-    return null;
-  }
+  }catch(e){ if(badge)badge.textContent='Plan status'; return null; }
 }
 function updateQrPrimaryAction(status){
   var btn=document.getElementById('qr-primary-action');
   if(!btn||!status)return;
-  var needsPayment=!status.paid&&Number(status.freeRemaining)<=0;
-  btn.textContent=needsPayment?'₹ Pay Now':'↻ Publish Update';
+  var needsPayment=Number(status.freeRemaining)<=0&&Number(status.editCredits)<=0;
+  btn.textContent=needsPayment?'₹ Buy 5 Edits':'↻ Publish Update';
   btn.classList.toggle('btn-primary',needsPayment);
   btn.classList.toggle('btn-outline',!needsPayment);
-  btn.title=needsPayment?'Unlock unlimited QR updates for this month':'Publish your latest menu changes';
+  btn.title=needsPayment?'Buy 5 additional menu publishes for ₹14':'Publish your latest menu changes';
 }
 async function handleQrPrimaryAction(){
   var status=_emenuBillingStatus||await loadBillingStatus();
-  if(status&&!status.paid&&Number(status.freeRemaining)<=0){await openBillingPrompt();return;}
+  if(status&&Number(status.freeRemaining)<=0&&Number(status.editCredits)<=0){await openBillingPrompt();return;}
   await publishAndGenQR();
 }
-
 async function openBillingPrompt(){
   var status=await loadBillingStatus();
   if(!status){toast('Unable to load plan details. Please retry.','error');return;}
-  if(status.paid){toast('Your monthly unlimited plan is already active ✓');return;}
-  if(status.freeRemaining>0){
-    toast(status.freeRemaining+' free QR updates remaining this month.','info');return;
-  }
-  if(!status.paymentConfigured){
-    toast('Payment gateway setup is pending. Please contact ZenVentora support.','error');return;
-  }
-  var priceLabel='₹'+(Number(status.pricePaise||4900)/100).toFixed(2);
-  if(!confirm('You have used all 5 free QR updates this month. Pay '+priceLabel+' once to unlock unlimited QR updates until this month ends?'))return;
-  await startMonthlyPayment();
+  if(status.freeRemaining>0){toast(status.freeRemaining+' free edits remaining.','info');return;}
+  if(status.editCredits>0){toast(status.editCredits+' paid edits available.','info');return;}
+  if(!status.paymentConfigured){toast('Payment gateway setup is pending. Please contact ZenVentora support.','error');return;}
+  if(!confirm('Buy 5 additional E-Menu edits for ₹14? Your purchased edits do not expire.'))return;
+  await startEditCreditPayment();
 }
-async function startMonthlyPayment(){
+async function startEditCreditPayment(){
   try{
     var order=await api('POST','/billing/order',{});
-    if(order.alreadyPaid){await loadBillingStatus();toast('Monthly unlimited access is already active ✓');return;}
     if(typeof Razorpay==='undefined'){toast('Payment checkout could not load. Please refresh and retry.','error');return;}
     var checkout=new Razorpay({
       key:order.keyId,amount:order.amount,currency:order.currency,order_id:order.orderId,
-      name:'ZenVentora E-Menu',description:'Monthly unlimited QR updates',
+      name:'ZenVentora E-Menu',description:'5 additional menu edits',
       prefill:{name:(S.user&&S.user.name)||'',email:(S.user&&S.user.email)||''},
       theme:{color:'#0ea5a4'},
       handler:async function(response){
         try{
-          await api('POST','/billing/verify',response);
+          var verified=await api('POST','/billing/verify',response);
           await loadBillingStatus();
-          toast('Payment successful! Unlimited QR updates are active for this month ✓');
+          toast('Payment verified. '+(verified.credits||5)+' edit credits available ✓');
         }catch(e){toast(e.message||'Payment verification pending. Please contact support if amount was deducted.','error');}
       },
-      modal:{ondismiss:function(){toast('Payment was not completed. Your plan has not changed.','info');}}
+      modal:{ondismiss:function(){toast('Payment was not completed. No edit credits were added.','info');}}
     });
-    checkout.on('payment.failed',function(){toast('Payment failed. No plan change was made. Please retry.','error');});
+    checkout.on('payment.failed',function(){toast('Payment failed. No edit credits were added. Please retry.','error');});
     checkout.open();
   }catch(e){toast(e.message||'Unable to start payment','error');}
 }
