@@ -1195,6 +1195,9 @@ function showBootError(message, actionLabel, actionHandler) {
 }
 
 async function bootstrapAuthenticatedProduct() {
+  // The account identity is already authenticated; render it before loading
+  // workspace data so profile UI is independent from business initialization.
+  renderEmenuAccountProfile();
   var response=await api('GET','/business/me',null,false,false);
   var business=response.business||null;
   var menu=business && Array.isArray(business.menus) ? business.menus[0] : null;
@@ -1221,7 +1224,7 @@ function escapeAccountText(value) {
 }
 
 function emenuInitials(name) {
-  return String(name || 'ZenVentora').trim().split(/\\s+/).slice(0,2).map(function(part){return part.charAt(0).toUpperCase();}).join('') || 'Z';
+  return String(name || 'ZenVentora').trim().split(/\s+/).filter(Boolean).slice(0,2).map(function(part){return part.charAt(0).toUpperCase();}).join('') || 'Z';
 }
 
 function renderEmenuAccountProfile() {
@@ -1669,7 +1672,10 @@ async function init(){
     if(!signedOutFromAccounts) await finishCommonAccountHandoff();
 
     var meRes=await api('GET','/auth/me',null,false,false);
-    S.user=meRes.user;
+    S.user=meRes && meRes.user ? meRes.user : null;
+    // Paint the authenticated account immediately. Do not make profile visibility
+    // depend on the business/workspace API succeeding or the dashboard refresh.
+    renderEmenuAccountProfile();
     await bootstrapAuthenticatedProduct();
   } catch(e) {
     if(e&&e.status===401){
@@ -2250,11 +2256,12 @@ async function applyTemplate(){
 // DASHBOARD
 // ─────────────────────────────────────────
 function refreshDash(){
+  // Always keep the account control in sync, even while dashboard data is loading.
+  renderEmenuAccountProfile();
   if(!S.user||!S.data) return;
   var user=S.user;
   var biz=S.data.biz||{}, cats=S.data.menu.cats||[];
   var total=cats.reduce((s,c)=>s+c.items.length,0);
-  renderEmenuAccountProfile();
   // Sidebar user
   document.getElementById('sb-user').innerHTML='<div class="u-avatar">'+user.name.charAt(0).toUpperCase()+'</div><div style="min-width:0;flex:1"><div class="u-name">'+user.name+'</div><div class="u-email">'+user.email+'</div></div>';
   // Stats — real data only
