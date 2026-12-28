@@ -62,7 +62,7 @@ router.post('/:menuId/generate', async (req: AuthRequest, res: Response): Promis
 
     res.json({ qrCode, publicUrl, billing: {
       month: published.usage.month, freeUsed: published.usage.freePublishes,
-      freeLimit: 5, paid: published.usage.paid,
+      freeLimit: 5, editCredits: published.editCredits, paid: published.editCredits > 0,
     } })
   } catch (err) {
     console.error('QR generate error:', err)
